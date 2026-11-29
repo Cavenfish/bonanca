@@ -6,8 +6,8 @@ usdc = "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359"
 # Add your own wallet info
 wallet = bonanca.wallets.EvmWallet("", "", 0)
 
-# Change chain_id to match chain you are using
-aave = bonanca.defi.AaveV3(1)
+# Use the pool address for the chain you are trading on
+aave = bonanca.defi.AaveV3("0x87870Bca3F3fD6335C3F4ce8392D69350B4fA4E2")
 
 # Add your api key and update chain_id
 zerox = bonanca.defi.ZeroX("", 1)

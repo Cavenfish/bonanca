@@ -9,7 +9,6 @@ use alloy::{
     sol,
 };
 use anyhow::Result;
-use bonanca_api_lib::defi::aave::AaveV3Api;
 use bonanca_wallets::wallets::evm::EvmWallet;
 
 sol! {
@@ -26,15 +25,8 @@ pub struct AaveV3 {
 }
 
 impl AaveV3 {
-    /// Creates an [`AaveV3`] instance for `chain_id`.
-    ///
-    /// # Panics
-    ///
-    /// Panics if `chain_id` does not correspond to a supported Aave V3 deployment.
-    pub fn new(chain_id: u64) -> Self {
-        let api = AaveV3Api::new();
-        let pool = api.get_pool_address(chain_id).unwrap();
-
+    /// Creates an [`AaveV3`] instance for `pool` address.
+    pub fn new(pool: Address) -> Self {
         Self { pool }
     }
 

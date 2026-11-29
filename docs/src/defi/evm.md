@@ -19,6 +19,9 @@ Aave V3 is a decentralized lending protocol that allows users to supply assets a
 #### Rust
 
 ```rust,ignore
+use std::str::FromStr;
+
+use alloy::primitives::Address;
 use bonanca::defi::AaveV3;
 use bonanca::wallets::evm::EvmWallet;
 
@@ -31,8 +34,9 @@ async fn main() -> Result<()> {
         137  // Chain ID for Polygon
     )?;
 
-    // Initialize Aave V3 for Polygon (chain_id=137)
-    let aave = AaveV3::new(137);
+    // Initialize Aave V3 with the Polygon pool address
+    let pool = Address::from_str("0x794a61358D6845594F94dc1DB02A252b5b4814aD")?;
+    let aave = AaveV3::new(pool);
 
     // Example 1: Supply USDC
     let usdc_address = "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359";
@@ -78,8 +82,8 @@ wallet = bonanca.wallets.EvmWallet(
     137  # Chain ID for Polygon
 )
 
-# Initialize Aave V3
-aave = bonanca.defi.AaveV3(137)
+# Initialize Aave V3 with the Polygon pool address
+aave = bonanca.defi.AaveV3("0x794a61358D6845594F94dc1DB02A252b5b4814aD")
 
 # Token addresses on Polygon
 usdc = "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359"
@@ -108,19 +112,20 @@ withdraw_receipt = aave.withdraw(wallet, usdc, 50.0)
 print(f"Withdraw tx: {withdraw_receipt['transaction_hash']}")
 ```
 
-### Chain IDs
+### Pool Addresses
 
-Common Aave V3 deployments:
+`AaveV3::new` takes the `Pool` contract address, not a chain ID. Common Aave V3 pools:
 
-- Ethereum: 1
-- Polygon: 137
-- Arbitrum: 42161
-- Optimism: 10
-- Base: 8453
-- Avalanche: 43114
+- Ethereum: `0x87870Bca3F3fD6335C3F4ce8392D69350B4fA4E2`
+- Polygon: `0x794a61358D6845594F94dc1DB02A252b5b4814aD`
+- Arbitrum: `0x794a61358D6845594F94dc1DB02A252b5b4814aD`
+- Optimism: `0x794a61358D6845594F94dc1DB02A252b5b4814aD`
+- Base: `0xA238Dd80C259a72e81d7e4664a9801593F98d1c5`
+- Avalanche: `0x794a61358D6845594F94dc1DB02A252b5b4814aD`
 
 ### Important Notes
 
+- In Rust, `AaveV3::new` expects an `alloy::primitives::Address`; in Python it accepts an address string and raises `RuntimeError` for an invalid address
 - Ensure sufficient collateral before borrowing
 - Monitor your health factor to avoid liquidation
 - The health factor formula considers collateral and debt ratios

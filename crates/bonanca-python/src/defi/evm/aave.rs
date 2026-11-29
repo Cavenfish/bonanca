@@ -1,3 +1,6 @@
+use std::str::FromStr;
+
+use alloy::primitives::Address;
 use bonanca_defi::evm::aave::AaveV3;
 use pyo3::{prelude::*, types::PyDict};
 
@@ -11,9 +14,11 @@ pub struct PyAaveV3 {
 #[pymethods]
 impl PyAaveV3 {
     #[new]
-    fn new(chain_id: u64) -> Self {
-        let inner = AaveV3::new(chain_id);
-        Self { inner }
+    fn new(pool: &str) -> PyResult<Self> {
+        let pool = Address::from_str(pool)
+            .map_err(|e| PyErr::new::<pyo3::exceptions::PyRuntimeError, _>(e.to_string()))?;
+
+        Ok(Self { inner: AaveV3::new(pool) })
     }
 
     fn get_user_data<'py>(

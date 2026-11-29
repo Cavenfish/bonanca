@@ -412,6 +412,175 @@ Morpho offers specialized vaults for different strategies:
 
 ---
 
+## Uniswap V2 - Automated Market Maker
+
+Uniswap V2 is a decentralized exchange where every trading pair is a liquidity pool. The `UniswapV2` interface wraps the `UniswapV2Factory` and `UniswapV2Router02` contracts.
+
+### Overview
+
+- **Pairs**: Look up pair contracts and create new pairs
+- **Price Quotes**: Compute swap outputs and inputs across a route
+- **Swaps**: Execute exact-input or exact-output token swaps
+- **Raw Bindings**: Full `UniswapV2Factory` / `UniswapV2Router02` contract bindings
+
+### Supported Operations
+
+#### Rust
+
+```rust,ignore
+use std::str::FromStr;
+
+use alloy_primitives::{Address, U256};
+use bonanca::defi::UniswapV2;
+use bonanca::wallets::evm::EvmWallet;
+
+#[tokio::main]
+async fn main() -> Result<()> {
+    let wallet = EvmWallet::new(
+        "private_key",
+        "https://eth-mainnet.example.com",
+        1
+    )?;
+
+    // Ethereum mainnet Uniswap V2 deployment
+    let uniswap = UniswapV2::new(
+        Address::from_str("0x5C69bEe701ef814a2B6a3EDD4B1652CB9cc5aA6f")?, // factory
+        Address::from_str("0x7a250d5630B4cF539739dF2C5dAcb4c659F2488D")?, // router
+    );
+
+    let weth = Address::from_str("0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2")?;
+    let usdc = Address::from_str("0xA0b86991c6218b36c1d19D445a3459C338EDeF78")?;
+    let path = [weth, usdc];
+
+    // Example 1: Look up the pair contract
+    let pair = uniswap.get_pair(weth, usdc, &wallet.client).await?;
+    println!("Pair: {pair}");
+
+    // Example 2: Quote output for swapping 1 WETH (18 decimals)
+    let amount_in = U256::from(10u128.pow(18));
+    let amounts = uniswap.get_amounts_out(amount_in, &path, &wallet.client).await?;
+    println!("Expected output: {}", amounts[amounts.len() - 1]);
+
+    // Example 3: Approve router, then swap exact input for at least `amount_out_min` output
+    wallet
+        .approve_token_spending(
+            &weth.to_string(),
+            &uniswap.router.to_string(),
+            1.0,
+        )
+        .await?;
+    let deadline = U256::from(u64::MAX); // replace with a real Unix timestamp
+    let amount_out_min = amounts[amounts.len() - 1] * U256::from(99) / U256::from(100); // 1% slippage
+    let receipt = uniswap
+        .swap_exact_tokens_for_tokens(
+            &wallet,
+            amount_in,
+            amount_out_min,
+            &path,
+            deadline,
+        )
+        .await?;
+    println!("Swap tx: {:?}", receipt.transaction_hash);
+
+    // Example 4: Create a pair for two tokens
+    let receipt = uniswap.create_pair(&wallet, weth, usdc).await?;
+    println!("Create pair tx: {:?}", receipt.transaction_hash);
+
+    Ok(())
+}
+```
+
+### Important Notes
+
+- Factory and router addresses vary by chain; Uniswap V2 is deployed at `0x5C69bEe701ef814a2B6a3EDD4B1652CB9cc5aA6f` / `0x7a250d5630B4cF539739dF2C5dAcb4c659F2488D` on Ethereum mainnet
+- Requires ERC-20 approval of `path[0]` for the router before swapping (`EvmWallet::approve_token_spending`)
+- Swap amounts are raw token units; convert with `EvmWallet::parse_token` / `format_token`
+- `get_pair` returns the zero address if no pair exists
+- Set `deadline` to a real Unix timestamp; the transaction reverts after it
+- Protect swaps with `amount_out_min` / `amount_in_max` slippage bounds
+
+---
+
+## Uniswap V3 - Concentrated Liquidity AMM
+
+Uniswap V3 concentrates liquidity within custom price ranges. The `UniswapV3` interface wraps the `SwapRouter` and `NonfungiblePositionManager` contracts.
+
+### Overview
+
+- **Swaps**: Exact-input / exact-output single-hop and multi-hop swaps
+- **Positions**: Mint liquidity NFTs, adjust liquidity, collect fees, burn
+- **Position Data**: Query position ranges, liquidity, and owed tokens
+- **Raw Bindings**: Full `UniswapV3Router` / `UniswapV3NonfungiblePositionManager` contract bindings
+
+### Supported Operations
+
+#### Rust
+
+```rust,ignore
+use std::str::FromStr;
+
+use alloy_primitives::{Address, U256};
+use bonanca::defi::{ISwapRouter, UniswapV3};
+use bonanca::wallets::evm::EvmWallet;
+
+#[tokio::main]
+async fn main() -> Result<()> {
+    let wallet = EvmWallet::new(
+        "private_key",
+        "https://eth-mainnet.example.com",
+        1
+    )?;
+
+    // Ethereum mainnet Uniswap V3 deployment
+    let uniswap = UniswapV3::new(
+        Address::from_str("0xE592427A0AEce92De3Edee1F18E0157C05861564")?, // SwapRouter
+        Address::from_str("0xC36442b4a4522E871399CD717aBDD847Ab11FE88")?, // NonfungiblePositionManager
+    );
+
+    let weth = Address::from_str("0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2")?;
+    let usdc = Address::from_str("0xA0b86991c6218b36c1d19D445a3459C338EDeF78")?;
+    let deadline = U256::from(u64::MAX); // replace with a real Unix timestamp
+
+    // Example 1: Swap exact input, single hop (1% pool fee)
+    wallet.approve_token_spending(&weth.to_string(), &uniswap.router.to_string(), 1.0).await?;
+    let receipt = uniswap
+        .exact_input_single(
+            &wallet,
+            ISwapRouter::ExactInputSingleParams {
+                tokenIn: weth,
+                tokenOut: usdc,
+                fee: 3000,
+                recipient: wallet.pubkey,
+                deadline,
+                amountIn: U256::from(10u128.pow(18)),
+                amountOutMinimum: U256::ZERO, // set a real slippage bound
+                sqrtPriceLimitX96: Default::default(), // no price limit
+            },
+        )
+        .await?;
+    println!("Swap tx: {:?}", receipt.transaction_hash);
+
+    // Example 2: Query a minted position
+    let token_id = U256::from(1);
+    let position = uniswap.positions(token_id, &wallet.client).await?;
+    println!("Liquidity: {}", position.liquidity);
+
+    Ok(())
+}
+```
+
+### Important Notes
+
+- Router and position manager addresses vary by chain; on Ethereum mainnet `SwapRouter` is `0xE592427A0AEce92De3Edee1F18E0157C05861564` and `NonfungiblePositionManager` is `0xC36442b4a4522E871399CD717aBDD847Ab11FE88`
+- `router_v3` is the original Uniswap V3 `SwapRouter`; pool `fee` tiers are `uint24` (e.g. `500`, `3000`, `10000`)
+- Requires ERC-20 approval before swaps and before minting / increasing liquidity
+- Swap amounts are raw token units; convert with `EvmWallet::parse_token` / `format_token`
+- Set `deadline` to a real Unix timestamp; the transaction reverts after it
+- Protect swaps with `amountOutMinimum` / `amountInMaximum`, and liquidity changes with `amount0Min` / `amount1Min`
+- Liquidity positions are ERC-721 NFTs; approve or use `setApprovalForAll` on `NonfungiblePositionManager` for operators
+
+---
+
 ## 0x (ZeroX) - DEX Aggregator
 
 0x is a decentralized exchange aggregator that sources liquidity from multiple DEXs to find the best prices for token swaps.

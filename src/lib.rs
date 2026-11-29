@@ -12,7 +12,14 @@ pub mod wallets {
 #[cfg(feature = "defi")]
 pub mod defi {
     pub use bonanca_defi::{
-        evm::{aave::AaveV3, cow::CoW, morpho::MorphoVaultV1, zerox::ZeroX},
+        evm::{
+            aave::AaveV3,
+            cow::CoW,
+            morpho::MorphoVaultV1,
+            uniswap_v2::UniswapV2,
+            uniswap_v3::{INonfungiblePositionManager, ISwapRouter, UniswapV3},
+            zerox::ZeroX,
+        },
         solana::{jupiter::Jupiter, kamino::Kamino},
     };
 }

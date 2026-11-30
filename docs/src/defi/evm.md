@@ -300,14 +300,13 @@ print(f"Price limit order: {price_uid}")
 
 ## Morpho - Lending Optimization
 
-Morpho optimizes lending by matching users peer-to-peer while falling back to lending pools. The MorphoVaultV1 interface provides access to Morpho vaults.
+Morpho optimizes lending by matching users peer-to-peer while falling back to lending pools. The `MorphoVaultV1` interface provides access to a Morpho Vault V1 contract.
 
 ### Overview
 
-- **Supply**: Deposit into optimized vaults
-- **Withdraw**: Withdraw from vaults
-- **Vault Data**: Query available vaults for specific tokens
-- **User Positions**: Track user's vault positions
+- **Supply**: Deposit underlying assets into a vault
+- **Withdraw**: Withdraw underlying assets from a vault
+- **Vault Calls**: Read vault state and execute vault contract methods
 
 ### Supported Operations
 
@@ -318,48 +317,22 @@ use bonanca::defi::MorphoVaultV1;
 use bonanca::wallets::evm::EvmWallet;
 
 #[tokio::main]
-async fn main() -> Result<()> {
+async fn main() -> anyhow::Result<()> {
     let wallet = EvmWallet::new(
         "private_key",
         "https://polygon-rpc.com",
-        137
+        137,
     )?;
 
-    let morpho = MorphoVaultV1::new();
+    let vault_address = "0x..."; // Morpho Vault V1 address
+    let morpho = MorphoVaultV1::new(vault_address, &wallet)?;
 
-    // Example 1: Get user's vault positions
-    let user_positions = morpho.get_user_data(
-        &wallet.pubkey.to_string(),
-        137  // Chain ID
-    ).await?;
-    println!("User positions: {:?}", user_positions);
-
-    // Example 2: Find USDC vaults
-    let usdc_vaults = morpho.get_token_vaults(
-        "USDC",
-        137
-    ).await?;
-    println!("Available USDC vaults: {}", usdc_vaults.len());
-    for vault in &usdc_vaults {
-        println!("Vault: {:?}", vault);
-    }
-
-    // Example 3: Supply to a vault
-    // First, get a vault address from get_token_vaults()
-    let vault_address = "0x..."; // Example vault address
-    let deposit_receipt = morpho.supply(
-        &wallet,
-        vault_address,
-        100.0  // Amount in decimal format
-    ).await?;
+    // Supply 100.0 underlying tokens to the vault
+    let deposit_receipt = morpho.supply(100.0).await?;
     println!("Deposit tx: {:?}", deposit_receipt.transaction_hash);
 
-    // Example 4: Withdraw from vault
-    let withdraw_receipt = morpho.withdraw(
-        &wallet,
-        vault_address,
-        50.0
-    ).await?;
+    // Withdraw 50.0 underlying tokens from the vault
+    let withdraw_receipt = morpho.withdraw(50.0).await?;
     println!("Withdraw tx: {:?}", withdraw_receipt.transaction_hash);
 
     Ok(())
@@ -377,42 +350,25 @@ wallet = bonanca.wallets.EvmWallet(
     137
 )
 
-morpho = bonanca.defi.MorphoVaultV1()
-
-# Get user's vault positions
-user_data = morpho.get_user_data(wallet.pubkey, 137, wallet)
-print(f"User positions: {user_data}")
-
-# Find USDC vaults
-usdc_vaults = morpho.get_token_vaults("USDC", 137, wallet)
-print(f"Available vaults: {usdc_vaults}")
-
-# Supply to a vault (replace with actual vault address)
 vault_address = "0x..."
-deposit_receipt = morpho.supply(wallet, vault_address, 100.0)
+morpho = bonanca.defi.MorphoVaultV1(vault_address)
+
+# Supply 100.0 underlying tokens to the vault
+deposit_receipt = morpho.supply(wallet, 100.0)
 print(f"Deposit tx: {deposit_receipt['transaction_hash']}")
 
-# Withdraw from vault
-withdraw_receipt = morpho.withdraw(wallet, vault_address, 50.0)
+# Withdraw 50.0 underlying tokens from the vault
+withdraw_receipt = morpho.withdraw(wallet, 50.0)
 print(f"Withdraw tx: {withdraw_receipt['transaction_hash']}")
 ```
 
-### Morpho Vaults
-
-Morpho offers specialized vaults for different strategies:
-
-- **USDC Vaults**: Stable yield on USDC
-- **WETH Vaults**: Ethereum staking
-- **Strategy Vaults**: Custom yield strategies
-- **Metamorpho Vaults**: User-created vault bundles
-
 ### Important Notes
 
+- `MorphoVaultV1` is bound to a specific vault and wallet
 - Vault addresses vary by chain
 - Deposits are immediately invested
 - Withdrawals may take time depending on vault liquidity
 - Each vault has different risk/reward profiles
-- Query vault details for APY and TVL information
 
 ---
 

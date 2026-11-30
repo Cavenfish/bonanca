@@ -5,17 +5,14 @@ use crate::wallets::evm::{PyEvmWallet, parse_txn_receipt};
 
 #[pyclass(name = "AaveV3")]
 pub struct PyAaveV3 {
-    inner: AaveV3,
+    pool: String,
 }
 
 #[pymethods]
 impl PyAaveV3 {
     #[new]
-    fn new(pool: &str) -> PyResult<Self> {
-        Ok(Self {
-            inner: AaveV3::new(pool)
-                .map_err(|e| PyErr::new::<pyo3::exceptions::PyRuntimeError, _>(e.to_string()))?,
-        })
+    fn new(pool: &str) -> Self {
+        Self { pool: pool.to_string() }
     }
 
     fn get_user_data<'py>(
@@ -24,9 +21,11 @@ impl PyAaveV3 {
         user: &str,
         wallet: &PyEvmWallet,
     ) -> PyResult<Py<PyDict>> {
+        let aave = AaveV3::new(&self.pool, &wallet.inner)
+            .map_err(|e| PyErr::new::<pyo3::exceptions::PyRuntimeError, _>(e.to_string()))?;
         let result = wallet
             .rt
-            .block_on(self.inner.get_user_data(user, &wallet.inner.client))
+            .block_on(aave.get_user_data(user))
             .map_err(|e| PyErr::new::<pyo3::exceptions::PyRuntimeError, _>(e.to_string()))?;
 
         let dict = PyDict::new(py);
@@ -42,9 +41,10 @@ impl PyAaveV3 {
     }
 
     // fn get_reserve_data(&self, token: &str, wallet: &PyEvmWallet) -> PyResult<String> {
+    //     let aave = AaveV3::new(&self.pool, &wallet.inner)?;
     //     let result = wallet
     //         .rt
-    //         .block_on(self.inner.get_reserve_data(token, &wallet.inner.client))
+    //         .block_on(aave.get_reserve_data(token))
     //         .map_err(|e| PyErr::new::<pyo3::exceptions::PyRuntimeError, _>(e.to_string()))?;
 
     //     Ok(serde_json::to_string(&result).unwrap())
@@ -57,9 +57,11 @@ impl PyAaveV3 {
         token: &str,
         amount: f64,
     ) -> PyResult<Py<PyDict>> {
+        let aave = AaveV3::new(&self.pool, &wallet.inner)
+            .map_err(|e| PyErr::new::<pyo3::exceptions::PyRuntimeError, _>(e.to_string()))?;
         let receipt = wallet
             .rt
-            .block_on(self.inner.supply(&wallet.inner, token, amount))
+            .block_on(aave.supply(token, amount))
             .map_err(|e| PyErr::new::<pyo3::exceptions::PyRuntimeError, _>(e.to_string()))?;
 
         parse_txn_receipt(py, receipt)
@@ -72,9 +74,11 @@ impl PyAaveV3 {
         token: &str,
         amount: f64,
     ) -> PyResult<Py<PyDict>> {
+        let aave = AaveV3::new(&self.pool, &wallet.inner)
+            .map_err(|e| PyErr::new::<pyo3::exceptions::PyRuntimeError, _>(e.to_string()))?;
         let receipt = wallet
             .rt
-            .block_on(self.inner.borrow(&wallet.inner, token, amount))
+            .block_on(aave.borrow(token, amount))
             .map_err(|e| PyErr::new::<pyo3::exceptions::PyRuntimeError, _>(e.to_string()))?;
 
         parse_txn_receipt(py, receipt)
@@ -87,9 +91,11 @@ impl PyAaveV3 {
         token: &str,
         amount: f64,
     ) -> PyResult<Py<PyDict>> {
+        let aave = AaveV3::new(&self.pool, &wallet.inner)
+            .map_err(|e| PyErr::new::<pyo3::exceptions::PyRuntimeError, _>(e.to_string()))?;
         let receipt = wallet
             .rt
-            .block_on(self.inner.repay(&wallet.inner, token, amount))
+            .block_on(aave.repay(token, amount))
             .map_err(|e| PyErr::new::<pyo3::exceptions::PyRuntimeError, _>(e.to_string()))?;
 
         parse_txn_receipt(py, receipt)
@@ -102,9 +108,11 @@ impl PyAaveV3 {
         token: &str,
         amount: f64,
     ) -> PyResult<Py<PyDict>> {
+        let aave = AaveV3::new(&self.pool, &wallet.inner)
+            .map_err(|e| PyErr::new::<pyo3::exceptions::PyRuntimeError, _>(e.to_string()))?;
         let receipt = wallet
             .rt
-            .block_on(self.inner.withdraw(&wallet.inner, token, amount))
+            .block_on(aave.withdraw(token, amount))
             .map_err(|e| PyErr::new::<pyo3::exceptions::PyRuntimeError, _>(e.to_string()))?;
 
         parse_txn_receipt(py, receipt)

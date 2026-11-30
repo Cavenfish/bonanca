@@ -18,17 +18,25 @@ sol! {
     "src/evm/ABI/aave_pool.json"
 }
 
+use PoolV3::PoolV3Instance;
+
 /// Client for the Aave V3 `Pool` contract on a single chain.
-pub struct AaveV3 {
-    /// Address of the Aave V3 `Pool` contract.
-    pub pool: Address,
+pub struct AaveV3<'a> {
+    pool: PoolV3Instance<&'a DynProvider>,
+    wallet: &'a EvmWallet,
 }
 
-impl AaveV3 {
-    /// Creates an [`AaveV3`] instance for `pool` address.
-    pub fn new(pool: &str) -> Result<Self> {
+impl<'a> AaveV3<'a> {
+    /// Creates an [`AaveV3`] instance for `pool` address and `wallet`.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if `pool` is not a valid address.
+    pub fn new(pool: &str, wallet: &'a EvmWallet) -> Result<Self> {
         let pool = Address::from_str(pool)?;
-        Ok(Self { pool })
+        let pool = PoolV3::new(pool, &wallet.client);
+
+        Ok(Self { pool, wallet })
     }
 
     /// Returns the legacy reserve data of every reserve listed in the pool.
@@ -36,18 +44,13 @@ impl AaveV3 {
     /// # Errors
     ///
     /// Returns an error if the contract call fails.
-    pub async fn get_pools(
-        &self,
-        client: &DynProvider,
-    ) -> Result<Vec<DataTypes::ReserveDataLegacy>> {
-        let pool = PoolV3::new(self.pool, client);
-
-        let reserves = pool.getReservesList().call().await?;
+    pub async fn get_pools(&self) -> Result<Vec<DataTypes::ReserveDataLegacy>> {
+        let reserves = self.pool.getReservesList().call().await?;
 
         let mut reserve_data: Vec<DataTypes::ReserveDataLegacy> = Vec::new();
 
         for reserve_address in reserves.iter() {
-            let data = pool.getReserveData(*reserve_address).call().await?;
+            let data = self.pool.getReserveData(*reserve_address).call().await?;
 
             reserve_data.push(data);
         }
@@ -60,11 +63,10 @@ impl AaveV3 {
     /// # Errors
     ///
     /// Returns an error if `user` is not a valid address or if the contract call fails.
-    pub async fn get_user_data(&self, user: &str, client: &DynProvider) -> Result<AaveV3UserData> {
-        let pool = PoolV3::new(self.pool, client);
+    pub async fn get_user_data(&self, user: &str) -> Result<AaveV3UserData> {
         let addy = Address::from_str(user)?;
 
-        let data = pool.getUserAccountData(addy).call().await?;
+        let data = self.pool.getUserAccountData(addy).call().await?;
 
         Ok(AaveV3UserData::new(data))
     }
@@ -74,15 +76,10 @@ impl AaveV3 {
     /// # Errors
     ///
     /// Returns an error if `token` is not a valid address or if the contract call fails.
-    pub async fn get_reserve_data(
-        &self,
-        token: &str,
-        client: &DynProvider,
-    ) -> Result<DataTypes::ReserveDataLegacy> {
-        let pool = PoolV3::new(self.pool, client);
+    pub async fn get_reserve_data(&self, token: &str) -> Result<DataTypes::ReserveDataLegacy> {
         let asset = Address::from_str(token)?;
 
-        let token_pool = pool.getReserveData(asset).call().await?;
+        let token_pool = self.pool.getReserveData(asset).call().await?;
 
         Ok(token_pool)
     }
@@ -93,17 +90,17 @@ impl AaveV3 {
     ///
     /// Returns an error if `token` is not a valid address, if the amount cannot be parsed, or if
     /// the transaction fails.
-    pub async fn supply(
-        &self,
-        wallet: &EvmWallet,
-        token: &str,
-        amount: f64,
-    ) -> Result<TransactionReceipt> {
-        let poolv3 = PoolV3::new(self.pool, &wallet.client);
+    pub async fn supply(&self, token: &str, amount: f64) -> Result<TransactionReceipt> {
         let asset = Address::from_str(token)?;
-        let amnt = wallet.parse_token(amount, token).await?;
+        let amnt = self.wallet.parse_token(amount, token).await?;
 
-        let sig = poolv3.supply(asset, amnt, wallet.pubkey, 0).send().await?.get_receipt().await?;
+        let sig = self
+            .pool
+            .supply(asset, amnt, self.wallet.pubkey, 0)
+            .send()
+            .await?
+            .get_receipt()
+            .await?;
 
         Ok(sig)
     }
@@ -114,19 +111,14 @@ impl AaveV3 {
     ///
     /// Returns an error if `token` is not a valid address, if the amount cannot be parsed, or if
     /// the transaction fails.
-    pub async fn borrow(
-        &self,
-        wallet: &EvmWallet,
-        token: &str,
-        amount: f64,
-    ) -> Result<TransactionReceipt> {
-        let poolv3 = PoolV3::new(self.pool, &wallet.client);
+    pub async fn borrow(&self, token: &str, amount: f64) -> Result<TransactionReceipt> {
         let asset = Address::from_str(token)?;
         let variable_interest_rate = U256::from(2);
-        let amnt = wallet.parse_token(amount, token).await?;
+        let amnt = self.wallet.parse_token(amount, token).await?;
 
-        let sig = poolv3
-            .borrow(asset, amnt, variable_interest_rate, 0, wallet.pubkey)
+        let sig = self
+            .pool
+            .borrow(asset, amnt, variable_interest_rate, 0, self.wallet.pubkey)
             .send()
             .await?
             .get_receipt()
@@ -141,19 +133,14 @@ impl AaveV3 {
     ///
     /// Returns an error if `token` is not a valid address, if the amount cannot be parsed, or if
     /// the transaction fails.
-    pub async fn repay(
-        &self,
-        wallet: &EvmWallet,
-        token: &str,
-        amount: f64,
-    ) -> Result<TransactionReceipt> {
-        let poolv3 = PoolV3::new(self.pool, &wallet.client);
+    pub async fn repay(&self, token: &str, amount: f64) -> Result<TransactionReceipt> {
         let asset = Address::from_str(token)?;
         let variable_interest_rate = U256::from(2);
-        let amnt = wallet.parse_token(amount, token).await?;
+        let amnt = self.wallet.parse_token(amount, token).await?;
 
-        let sig = poolv3
-            .repay(asset, amnt, variable_interest_rate, wallet.pubkey)
+        let sig = self
+            .pool
+            .repay(asset, amnt, variable_interest_rate, self.wallet.pubkey)
             .send()
             .await?
             .get_receipt()
@@ -168,17 +155,12 @@ impl AaveV3 {
     ///
     /// Returns an error if `token` is not a valid address, if the amount cannot be parsed, or if
     /// the transaction fails.
-    pub async fn withdraw(
-        &self,
-        wallet: &EvmWallet,
-        token: &str,
-        amount: f64,
-    ) -> Result<TransactionReceipt> {
-        let poolv3 = PoolV3::new(self.pool, &wallet.client);
+    pub async fn withdraw(&self, token: &str, amount: f64) -> Result<TransactionReceipt> {
         let asset = Address::from_str(token)?;
-        let amnt = wallet.parse_token(amount, token).await?;
+        let amnt = self.wallet.parse_token(amount, token).await?;
 
-        let sig = poolv3.withdraw(asset, amnt, wallet.pubkey).send().await?.get_receipt().await?;
+        let sig =
+            self.pool.withdraw(asset, amnt, self.wallet.pubkey).send().await?.get_receipt().await?;
 
         Ok(sig)
     }
@@ -188,10 +170,8 @@ impl AaveV3 {
     /// # Errors
     ///
     /// Returns an error if the contract call fails.
-    pub async fn get_borrow_logic(&self, client: &DynProvider) -> Result<Address> {
-        let pool = PoolV3::new(self.pool, client);
-
-        Ok(pool.getBorrowLogic().call().await?)
+    pub async fn get_borrow_logic(&self) -> Result<Address> {
+        Ok(self.pool.getBorrowLogic().call().await?)
     }
 
     /// Returns the raw reserve configuration bitmap for `asset`.
@@ -202,11 +182,8 @@ impl AaveV3 {
     pub async fn get_configuration(
         &self,
         asset: Address,
-        client: &DynProvider,
     ) -> Result<DataTypes::ReserveConfigurationMap> {
-        let pool = PoolV3::new(self.pool, client);
-
-        Ok(pool.getConfiguration(asset).call().await?)
+        Ok(self.pool.getConfiguration(asset).call().await?)
     }
 
     /// Returns the borrowable bitmap of the eMode category `id`.
@@ -214,14 +191,8 @@ impl AaveV3 {
     /// # Errors
     ///
     /// Returns an error if the contract call fails.
-    pub async fn get_emode_category_borrowable_bitmap(
-        &self,
-        id: u8,
-        client: &DynProvider,
-    ) -> Result<u128> {
-        let pool = PoolV3::new(self.pool, client);
-
-        Ok(pool.getEModeCategoryBorrowableBitmap(id).call().await?)
+    pub async fn get_emode_category_borrowable_bitmap(&self, id: u8) -> Result<u128> {
+        Ok(self.pool.getEModeCategoryBorrowableBitmap(id).call().await?)
     }
 
     /// Returns the collateral bitmap of the eMode category `id`.
@@ -229,14 +200,8 @@ impl AaveV3 {
     /// # Errors
     ///
     /// Returns an error if the contract call fails.
-    pub async fn get_emode_category_collateral_bitmap(
-        &self,
-        id: u8,
-        client: &DynProvider,
-    ) -> Result<u128> {
-        let pool = PoolV3::new(self.pool, client);
-
-        Ok(pool.getEModeCategoryCollateralBitmap(id).call().await?)
+    pub async fn get_emode_category_collateral_bitmap(&self, id: u8) -> Result<u128> {
+        Ok(self.pool.getEModeCategoryCollateralBitmap(id).call().await?)
     }
 
     /// Returns the collateral configuration of the eMode category `id`.
@@ -247,11 +212,8 @@ impl AaveV3 {
     pub async fn get_emode_category_collateral_config(
         &self,
         id: u8,
-        client: &DynProvider,
     ) -> Result<DataTypes::CollateralConfig> {
-        let pool = PoolV3::new(self.pool, client);
-
-        Ok(pool.getEModeCategoryCollateralConfig(id).call().await?)
+        Ok(self.pool.getEModeCategoryCollateralConfig(id).call().await?)
     }
 
     /// Returns the data of the eMode category `id`.
@@ -259,14 +221,8 @@ impl AaveV3 {
     /// # Errors
     ///
     /// Returns an error if the contract call fails.
-    pub async fn get_emode_category_data(
-        &self,
-        id: u8,
-        client: &DynProvider,
-    ) -> Result<DataTypes::EModeCategoryLegacy> {
-        let pool = PoolV3::new(self.pool, client);
-
-        Ok(pool.getEModeCategoryData(id).call().await?)
+    pub async fn get_emode_category_data(&self, id: u8) -> Result<DataTypes::EModeCategoryLegacy> {
+        Ok(self.pool.getEModeCategoryData(id).call().await?)
     }
 
     /// Returns the label of the eMode category `id`.
@@ -274,10 +230,8 @@ impl AaveV3 {
     /// # Errors
     ///
     /// Returns an error if the contract call fails.
-    pub async fn get_emode_category_label(&self, id: u8, client: &DynProvider) -> Result<String> {
-        let pool = PoolV3::new(self.pool, client);
-
-        Ok(pool.getEModeCategoryLabel(id).call().await?)
+    pub async fn get_emode_category_label(&self, id: u8) -> Result<String> {
+        Ok(self.pool.getEModeCategoryLabel(id).call().await?)
     }
 
     /// Returns the address of the eMode logic contract used by the pool.
@@ -285,10 +239,8 @@ impl AaveV3 {
     /// # Errors
     ///
     /// Returns an error if the contract call fails.
-    pub async fn get_emode_logic(&self, client: &DynProvider) -> Result<Address> {
-        let pool = PoolV3::new(self.pool, client);
-
-        Ok(pool.getEModeLogic().call().await?)
+    pub async fn get_emode_logic(&self) -> Result<Address> {
+        Ok(self.pool.getEModeLogic().call().await?)
     }
 
     /// Returns the address of the flash loan logic contract used by the pool.
@@ -296,10 +248,8 @@ impl AaveV3 {
     /// # Errors
     ///
     /// Returns an error if the contract call fails.
-    pub async fn get_flash_loan_logic(&self, client: &DynProvider) -> Result<Address> {
-        let pool = PoolV3::new(self.pool, client);
-
-        Ok(pool.getFlashLoanLogic().call().await?)
+    pub async fn get_flash_loan_logic(&self) -> Result<Address> {
+        Ok(self.pool.getFlashLoanLogic().call().await?)
     }
 
     /// Returns the timestamp until which liquidations of `asset` are disabled.
@@ -307,14 +257,8 @@ impl AaveV3 {
     /// # Errors
     ///
     /// Returns an error if the contract call fails.
-    pub async fn get_liquidation_grace_period(
-        &self,
-        asset: Address,
-        client: &DynProvider,
-    ) -> Result<U40> {
-        let pool = PoolV3::new(self.pool, client);
-
-        Ok(pool.getLiquidationGracePeriod(asset).call().await?)
+    pub async fn get_liquidation_grace_period(&self, asset: Address) -> Result<U40> {
+        Ok(self.pool.getLiquidationGracePeriod(asset).call().await?)
     }
 
     /// Returns the address of the liquidation logic contract used by the pool.
@@ -322,10 +266,8 @@ impl AaveV3 {
     /// # Errors
     ///
     /// Returns an error if the contract call fails.
-    pub async fn get_liquidation_logic(&self, client: &DynProvider) -> Result<Address> {
-        let pool = PoolV3::new(self.pool, client);
-
-        Ok(pool.getLiquidationLogic().call().await?)
+    pub async fn get_liquidation_logic(&self) -> Result<Address> {
+        Ok(self.pool.getLiquidationLogic().call().await?)
     }
 
     /// Returns the address of the pool logic contract used by the pool.
@@ -333,10 +275,8 @@ impl AaveV3 {
     /// # Errors
     ///
     /// Returns an error if the contract call fails.
-    pub async fn get_pool_logic(&self, client: &DynProvider) -> Result<Address> {
-        let pool = PoolV3::new(self.pool, client);
-
-        Ok(pool.getPoolLogic().call().await?)
+    pub async fn get_pool_logic(&self) -> Result<Address> {
+        Ok(self.pool.getPoolLogic().call().await?)
     }
 
     /// Returns the aToken contract address for `asset`.
@@ -344,14 +284,8 @@ impl AaveV3 {
     /// # Errors
     ///
     /// Returns an error if the contract call fails.
-    pub async fn get_reserve_a_token(
-        &self,
-        asset: Address,
-        client: &DynProvider,
-    ) -> Result<Address> {
-        let pool = PoolV3::new(self.pool, client);
-
-        Ok(pool.getReserveAToken(asset).call().await?)
+    pub async fn get_reserve_a_token(&self, asset: Address) -> Result<Address> {
+        Ok(self.pool.getReserveAToken(asset).call().await?)
     }
 
     /// Returns the reserve address registered under `id`.
@@ -359,14 +293,8 @@ impl AaveV3 {
     /// # Errors
     ///
     /// Returns an error if the contract call fails.
-    pub async fn get_reserve_address_by_id(
-        &self,
-        id: u16,
-        client: &DynProvider,
-    ) -> Result<Address> {
-        let pool = PoolV3::new(self.pool, client);
-
-        Ok(pool.getReserveAddressById(id).call().await?)
+    pub async fn get_reserve_address_by_id(&self, id: u16) -> Result<Address> {
+        Ok(self.pool.getReserveAddressById(id).call().await?)
     }
 
     /// Returns the current deficit of `asset`, in token units.
@@ -374,10 +302,8 @@ impl AaveV3 {
     /// # Errors
     ///
     /// Returns an error if the contract call fails.
-    pub async fn get_reserve_deficit(&self, asset: Address, client: &DynProvider) -> Result<U256> {
-        let pool = PoolV3::new(self.pool, client);
-
-        Ok(pool.getReserveDeficit(asset).call().await?)
+    pub async fn get_reserve_deficit(&self, asset: Address) -> Result<U256> {
+        Ok(self.pool.getReserveDeficit(asset).call().await?)
     }
 
     /// Returns the normalized income (liquidity index) of `asset`.
@@ -385,14 +311,8 @@ impl AaveV3 {
     /// # Errors
     ///
     /// Returns an error if the contract call fails.
-    pub async fn get_reserve_normalized_income(
-        &self,
-        asset: Address,
-        client: &DynProvider,
-    ) -> Result<U256> {
-        let pool = PoolV3::new(self.pool, client);
-
-        Ok(pool.getReserveNormalizedIncome(asset).call().await?)
+    pub async fn get_reserve_normalized_income(&self, asset: Address) -> Result<U256> {
+        Ok(self.pool.getReserveNormalizedIncome(asset).call().await?)
     }
 
     /// Returns the normalized variable debt of `asset`.
@@ -400,14 +320,8 @@ impl AaveV3 {
     /// # Errors
     ///
     /// Returns an error if the contract call fails.
-    pub async fn get_reserve_normalized_variable_debt(
-        &self,
-        asset: Address,
-        client: &DynProvider,
-    ) -> Result<U256> {
-        let pool = PoolV3::new(self.pool, client);
-
-        Ok(pool.getReserveNormalizedVariableDebt(asset).call().await?)
+    pub async fn get_reserve_normalized_variable_debt(&self, asset: Address) -> Result<U256> {
+        Ok(self.pool.getReserveNormalizedVariableDebt(asset).call().await?)
     }
 
     /// Returns the variable debt token contract address for `asset`.
@@ -415,14 +329,8 @@ impl AaveV3 {
     /// # Errors
     ///
     /// Returns an error if the contract call fails.
-    pub async fn get_reserve_variable_debt_token(
-        &self,
-        asset: Address,
-        client: &DynProvider,
-    ) -> Result<Address> {
-        let pool = PoolV3::new(self.pool, client);
-
-        Ok(pool.getReserveVariableDebtToken(asset).call().await?)
+    pub async fn get_reserve_variable_debt_token(&self, asset: Address) -> Result<Address> {
+        Ok(self.pool.getReserveVariableDebtToken(asset).call().await?)
     }
 
     /// Returns the number of reserves listed in the pool.
@@ -430,10 +338,8 @@ impl AaveV3 {
     /// # Errors
     ///
     /// Returns an error if the contract call fails.
-    pub async fn get_reserves_count(&self, client: &DynProvider) -> Result<U256> {
-        let pool = PoolV3::new(self.pool, client);
-
-        Ok(pool.getReservesCount().call().await?)
+    pub async fn get_reserves_count(&self) -> Result<U256> {
+        Ok(self.pool.getReservesCount().call().await?)
     }
 
     /// Returns the addresses of every reserve listed in the pool.
@@ -441,10 +347,8 @@ impl AaveV3 {
     /// # Errors
     ///
     /// Returns an error if the contract call fails.
-    pub async fn get_reserves_list(&self, client: &DynProvider) -> Result<Vec<Address>> {
-        let pool = PoolV3::new(self.pool, client);
-
-        Ok(pool.getReservesList().call().await?)
+    pub async fn get_reserves_list(&self) -> Result<Vec<Address>> {
+        Ok(self.pool.getReservesList().call().await?)
     }
 
     /// Returns the address of the supply logic contract used by the pool.
@@ -452,10 +356,8 @@ impl AaveV3 {
     /// # Errors
     ///
     /// Returns an error if the contract call fails.
-    pub async fn get_supply_logic(&self, client: &DynProvider) -> Result<Address> {
-        let pool = PoolV3::new(self.pool, client);
-
-        Ok(pool.getSupplyLogic().call().await?)
+    pub async fn get_supply_logic(&self) -> Result<Address> {
+        Ok(self.pool.getSupplyLogic().call().await?)
     }
 
     /// Returns the raw user configuration bitmap for `user`.
@@ -466,11 +368,8 @@ impl AaveV3 {
     pub async fn get_user_configuration(
         &self,
         user: Address,
-        client: &DynProvider,
     ) -> Result<DataTypes::UserConfigurationMap> {
-        let pool = PoolV3::new(self.pool, client);
-
-        Ok(pool.getUserConfiguration(user).call().await?)
+        Ok(self.pool.getUserConfiguration(user).call().await?)
     }
 
     /// Returns the eMode category id the user is currently in.
@@ -478,10 +377,8 @@ impl AaveV3 {
     /// # Errors
     ///
     /// Returns an error if the contract call fails.
-    pub async fn get_user_emode(&self, user: Address, client: &DynProvider) -> Result<U256> {
-        let pool = PoolV3::new(self.pool, client);
-
-        Ok(pool.getUserEMode(user).call().await?)
+    pub async fn get_user_emode(&self, user: Address) -> Result<U256> {
+        Ok(self.pool.getUserEMode(user).call().await?)
     }
 
     /// Returns the virtual underlying balance of `asset`.
@@ -489,14 +386,8 @@ impl AaveV3 {
     /// # Errors
     ///
     /// Returns an error if the contract call fails.
-    pub async fn get_virtual_underlying_balance(
-        &self,
-        asset: Address,
-        client: &DynProvider,
-    ) -> Result<u128> {
-        let pool = PoolV3::new(self.pool, client);
-
-        Ok(pool.getVirtualUnderlyingBalance(asset).call().await?)
+    pub async fn get_virtual_underlying_balance(&self, asset: Address) -> Result<u128> {
+        Ok(self.pool.getVirtualUnderlyingBalance(asset).call().await?)
     }
 
     /// Returns whether `position_manager` is approved to manage `user`'s position.
@@ -508,11 +399,8 @@ impl AaveV3 {
         &self,
         user: Address,
         position_manager: Address,
-        client: &DynProvider,
     ) -> Result<bool> {
-        let pool = PoolV3::new(self.pool, client);
-
-        Ok(pool.isApprovedPositionManager(user, position_manager).call().await?)
+        Ok(self.pool.isApprovedPositionManager(user, position_manager).call().await?)
     }
 
     /// Approves or revokes `position_manager` to manage the caller's position.
@@ -522,13 +410,11 @@ impl AaveV3 {
     /// Returns an error if the transaction fails.
     pub async fn approve_position_manager(
         &self,
-        wallet: &EvmWallet,
         position_manager: Address,
         approve: bool,
     ) -> Result<TransactionReceipt> {
-        let pool = PoolV3::new(self.pool, &wallet.client);
-
-        let sig = pool
+        let sig = self
+            .pool
             .approvePositionManager(position_manager, approve)
             .send()
             .await?
@@ -547,13 +433,10 @@ impl AaveV3 {
     /// Returns an error if the transaction fails.
     pub async fn configure_emode_category(
         &self,
-        wallet: &EvmWallet,
         id: u8,
         config: DataTypes::EModeCategoryBaseConfiguration,
     ) -> Result<TransactionReceipt> {
-        let pool = PoolV3::new(self.pool, &wallet.client);
-
-        let sig = pool.configureEModeCategory(id, config).send().await?.get_receipt().await?;
+        let sig = self.pool.configureEModeCategory(id, config).send().await?.get_receipt().await?;
 
         Ok(sig)
     }
@@ -567,13 +450,11 @@ impl AaveV3 {
     /// Returns an error if the transaction fails.
     pub async fn configure_emode_category_borrowable_bitmap(
         &self,
-        wallet: &EvmWallet,
         id: u8,
         borrowable_bitmap: u128,
     ) -> Result<TransactionReceipt> {
-        let pool = PoolV3::new(self.pool, &wallet.client);
-
-        let sig = pool
+        let sig = self
+            .pool
             .configureEModeCategoryBorrowableBitmap(id, borrowable_bitmap)
             .send()
             .await?
@@ -592,13 +473,11 @@ impl AaveV3 {
     /// Returns an error if the transaction fails.
     pub async fn configure_emode_category_collateral_bitmap(
         &self,
-        wallet: &EvmWallet,
         id: u8,
         collateral_bitmap: u128,
     ) -> Result<TransactionReceipt> {
-        let pool = PoolV3::new(self.pool, &wallet.client);
-
-        let sig = pool
+        let sig = self
+            .pool
             .configureEModeCategoryCollateralBitmap(id, collateral_bitmap)
             .send()
             .await?
@@ -617,15 +496,13 @@ impl AaveV3 {
     /// Returns an error if the transaction fails.
     pub async fn deposit(
         &self,
-        wallet: &EvmWallet,
         asset: Address,
         amount: U256,
         on_behalf_of: Address,
         referral_code: u16,
     ) -> Result<TransactionReceipt> {
-        let pool = PoolV3::new(self.pool, &wallet.client);
-
-        let sig = pool
+        let sig = self
+            .pool
             .deposit(asset, amount, on_behalf_of, referral_code)
             .send()
             .await?
@@ -642,14 +519,8 @@ impl AaveV3 {
     /// # Errors
     ///
     /// Returns an error if the transaction fails.
-    pub async fn drop_reserve(
-        &self,
-        wallet: &EvmWallet,
-        asset: Address,
-    ) -> Result<TransactionReceipt> {
-        let pool = PoolV3::new(self.pool, &wallet.client);
-
-        let sig = pool.dropReserve(asset).send().await?.get_receipt().await?;
+    pub async fn drop_reserve(&self, asset: Address) -> Result<TransactionReceipt> {
+        let sig = self.pool.dropReserve(asset).send().await?.get_receipt().await?;
 
         Ok(sig)
     }
@@ -663,13 +534,11 @@ impl AaveV3 {
     /// Returns an error if the transaction fails.
     pub async fn eliminate_reserve_deficit(
         &self,
-        wallet: &EvmWallet,
         asset: Address,
         amount: U256,
     ) -> Result<TransactionReceipt> {
-        let pool = PoolV3::new(self.pool, &wallet.client);
-
-        let sig = pool.eliminateReserveDeficit(asset, amount).send().await?.get_receipt().await?;
+        let sig =
+            self.pool.eliminateReserveDeficit(asset, amount).send().await?.get_receipt().await?;
 
         Ok(sig)
     }
@@ -684,7 +553,6 @@ impl AaveV3 {
     #[allow(clippy::too_many_arguments)]
     pub async fn finalize_transfer(
         &self,
-        wallet: &EvmWallet,
         asset: Address,
         from: Address,
         to: Address,
@@ -692,9 +560,8 @@ impl AaveV3 {
         scaled_balance_from_before: U256,
         scaled_balance_to_before: U256,
     ) -> Result<TransactionReceipt> {
-        let pool = PoolV3::new(self.pool, &wallet.client);
-
-        let sig = pool
+        let sig = self
+            .pool
             .finalizeTransfer(
                 asset,
                 from,
@@ -719,7 +586,6 @@ impl AaveV3 {
     #[allow(clippy::too_many_arguments)]
     pub async fn flash_loan(
         &self,
-        wallet: &EvmWallet,
         receiver_address: Address,
         assets: Vec<Address>,
         amounts: Vec<U256>,
@@ -728,9 +594,8 @@ impl AaveV3 {
         params: Bytes,
         referral_code: u16,
     ) -> Result<TransactionReceipt> {
-        let pool = PoolV3::new(self.pool, &wallet.client);
-
-        let sig = pool
+        let sig = self
+            .pool
             .flashLoan(
                 receiver_address,
                 assets,
@@ -755,16 +620,14 @@ impl AaveV3 {
     /// Returns an error if the transaction fails.
     pub async fn flash_loan_simple(
         &self,
-        wallet: &EvmWallet,
         receiver_address: Address,
         asset: Address,
         amount: U256,
         params: Bytes,
         referral_code: u16,
     ) -> Result<TransactionReceipt> {
-        let pool = PoolV3::new(self.pool, &wallet.client);
-
-        let sig = pool
+        let sig = self
+            .pool
             .flashLoanSimple(receiver_address, asset, amount, params, referral_code)
             .send()
             .await?
@@ -783,14 +646,12 @@ impl AaveV3 {
     /// Returns an error if the transaction fails.
     pub async fn init_reserve(
         &self,
-        wallet: &EvmWallet,
         asset: Address,
         a_token_address: Address,
         variable_debt_address: Address,
     ) -> Result<TransactionReceipt> {
-        let pool = PoolV3::new(self.pool, &wallet.client);
-
-        let sig = pool
+        let sig = self
+            .pool
             .initReserve(asset, a_token_address, variable_debt_address)
             .send()
             .await?
@@ -807,16 +668,14 @@ impl AaveV3 {
     /// Returns an error if the transaction fails.
     pub async fn liquidation_call(
         &self,
-        wallet: &EvmWallet,
         collateral_asset: Address,
         debt_asset: Address,
         borrower: Address,
         debt_to_cover: U256,
         receive_a_token: bool,
     ) -> Result<TransactionReceipt> {
-        let pool = PoolV3::new(self.pool, &wallet.client);
-
-        let sig = pool
+        let sig = self
+            .pool
             .liquidationCall(collateral_asset, debt_asset, borrower, debt_to_cover, receive_a_token)
             .send()
             .await?
@@ -831,14 +690,8 @@ impl AaveV3 {
     /// # Errors
     ///
     /// Returns an error if the transaction fails.
-    pub async fn mint_to_treasury(
-        &self,
-        wallet: &EvmWallet,
-        assets: Vec<Address>,
-    ) -> Result<TransactionReceipt> {
-        let pool = PoolV3::new(self.pool, &wallet.client);
-
-        let sig = pool.mintToTreasury(assets).send().await?.get_receipt().await?;
+    pub async fn mint_to_treasury(&self, assets: Vec<Address>) -> Result<TransactionReceipt> {
+        let sig = self.pool.mintToTreasury(assets).send().await?.get_receipt().await?;
 
         Ok(sig)
     }
@@ -850,12 +703,9 @@ impl AaveV3 {
     /// Returns an error if the transaction fails.
     pub async fn renounce_position_manager_role(
         &self,
-        wallet: &EvmWallet,
         user: Address,
     ) -> Result<TransactionReceipt> {
-        let pool = PoolV3::new(self.pool, &wallet.client);
-
-        let sig = pool.renouncePositionManagerRole(user).send().await?.get_receipt().await?;
+        let sig = self.pool.renouncePositionManagerRole(user).send().await?.get_receipt().await?;
 
         Ok(sig)
     }
@@ -867,14 +717,12 @@ impl AaveV3 {
     /// Returns an error if the transaction fails.
     pub async fn repay_with_atokens(
         &self,
-        wallet: &EvmWallet,
         asset: Address,
         amount: U256,
         interest_rate_mode: U256,
     ) -> Result<TransactionReceipt> {
-        let pool = PoolV3::new(self.pool, &wallet.client);
-
-        let sig = pool
+        let sig = self
+            .pool
             .repayWithATokens(asset, amount, interest_rate_mode)
             .send()
             .await?
@@ -892,7 +740,6 @@ impl AaveV3 {
     #[allow(clippy::too_many_arguments)]
     pub async fn repay_with_permit(
         &self,
-        wallet: &EvmWallet,
         asset: Address,
         amount: U256,
         interest_rate_mode: U256,
@@ -902,9 +749,8 @@ impl AaveV3 {
         permit_r: B256,
         permit_s: B256,
     ) -> Result<TransactionReceipt> {
-        let pool = PoolV3::new(self.pool, &wallet.client);
-
-        let sig = pool
+        let sig = self
+            .pool
             .repayWithPermit(
                 asset,
                 amount,
@@ -932,14 +778,11 @@ impl AaveV3 {
     /// Returns an error if the transaction fails.
     pub async fn rescue_tokens(
         &self,
-        wallet: &EvmWallet,
         token: Address,
         to: Address,
         amount: U256,
     ) -> Result<TransactionReceipt> {
-        let pool = PoolV3::new(self.pool, &wallet.client);
-
-        let sig = pool.rescueTokens(token, to, amount).send().await?.get_receipt().await?;
+        let sig = self.pool.rescueTokens(token, to, amount).send().await?.get_receipt().await?;
 
         Ok(sig)
     }
@@ -953,12 +796,9 @@ impl AaveV3 {
     /// Returns an error if the transaction fails.
     pub async fn reset_isolation_mode_total_debt(
         &self,
-        wallet: &EvmWallet,
         asset: Address,
     ) -> Result<TransactionReceipt> {
-        let pool = PoolV3::new(self.pool, &wallet.client);
-
-        let sig = pool.resetIsolationModeTotalDebt(asset).send().await?.get_receipt().await?;
+        let sig = self.pool.resetIsolationModeTotalDebt(asset).send().await?.get_receipt().await?;
 
         Ok(sig)
     }
@@ -972,13 +812,11 @@ impl AaveV3 {
     /// Returns an error if the transaction fails.
     pub async fn set_configuration(
         &self,
-        wallet: &EvmWallet,
         asset: Address,
         configuration: DataTypes::ReserveConfigurationMap,
     ) -> Result<TransactionReceipt> {
-        let pool = PoolV3::new(self.pool, &wallet.client);
-
-        let sig = pool.setConfiguration(asset, configuration).send().await?.get_receipt().await?;
+        let sig =
+            self.pool.setConfiguration(asset, configuration).send().await?.get_receipt().await?;
 
         Ok(sig)
     }
@@ -992,13 +830,11 @@ impl AaveV3 {
     /// Returns an error if the transaction fails.
     pub async fn set_liquidation_grace_period(
         &self,
-        wallet: &EvmWallet,
         asset: Address,
         until: U40,
     ) -> Result<TransactionReceipt> {
-        let pool = PoolV3::new(self.pool, &wallet.client);
-
-        let sig = pool.setLiquidationGracePeriod(asset, until).send().await?.get_receipt().await?;
+        let sig =
+            self.pool.setLiquidationGracePeriod(asset, until).send().await?.get_receipt().await?;
 
         Ok(sig)
     }
@@ -1008,14 +844,8 @@ impl AaveV3 {
     /// # Errors
     ///
     /// Returns an error if the transaction fails.
-    pub async fn set_user_emode(
-        &self,
-        wallet: &EvmWallet,
-        category_id: u8,
-    ) -> Result<TransactionReceipt> {
-        let pool = PoolV3::new(self.pool, &wallet.client);
-
-        let sig = pool.setUserEMode(category_id).send().await?.get_receipt().await?;
+    pub async fn set_user_emode(&self, category_id: u8) -> Result<TransactionReceipt> {
+        let sig = self.pool.setUserEMode(category_id).send().await?.get_receipt().await?;
 
         Ok(sig)
     }
@@ -1027,13 +857,11 @@ impl AaveV3 {
     /// Returns an error if the transaction fails.
     pub async fn set_user_emode_on_behalf_of(
         &self,
-        wallet: &EvmWallet,
         category_id: u8,
         on_behalf_of: Address,
     ) -> Result<TransactionReceipt> {
-        let pool = PoolV3::new(self.pool, &wallet.client);
-
-        let sig = pool
+        let sig = self
+            .pool
             .setUserEModeOnBehalfOf(category_id, on_behalf_of)
             .send()
             .await?
@@ -1050,13 +878,11 @@ impl AaveV3 {
     /// Returns an error if the transaction fails.
     pub async fn set_user_use_reserve_as_collateral(
         &self,
-        wallet: &EvmWallet,
         asset: Address,
         use_as_collateral: bool,
     ) -> Result<TransactionReceipt> {
-        let pool = PoolV3::new(self.pool, &wallet.client);
-
-        let sig = pool
+        let sig = self
+            .pool
             .setUserUseReserveAsCollateral(asset, use_as_collateral)
             .send()
             .await?
@@ -1073,14 +899,12 @@ impl AaveV3 {
     /// Returns an error if the transaction fails.
     pub async fn set_user_use_reserve_as_collateral_on_behalf_of(
         &self,
-        wallet: &EvmWallet,
         asset: Address,
         use_as_collateral: bool,
         on_behalf_of: Address,
     ) -> Result<TransactionReceipt> {
-        let pool = PoolV3::new(self.pool, &wallet.client);
-
-        let sig = pool
+        let sig = self
+            .pool
             .setUserUseReserveAsCollateralOnBehalfOf(asset, use_as_collateral, on_behalf_of)
             .send()
             .await?
@@ -1098,7 +922,6 @@ impl AaveV3 {
     #[allow(clippy::too_many_arguments)]
     pub async fn supply_with_permit(
         &self,
-        wallet: &EvmWallet,
         asset: Address,
         amount: U256,
         on_behalf_of: Address,
@@ -1108,9 +931,8 @@ impl AaveV3 {
         permit_r: B256,
         permit_s: B256,
     ) -> Result<TransactionReceipt> {
-        let pool = PoolV3::new(self.pool, &wallet.client);
-
-        let sig = pool
+        let sig = self
+            .pool
             .supplyWithPermit(
                 asset,
                 amount,
@@ -1134,14 +956,8 @@ impl AaveV3 {
     /// # Errors
     ///
     /// Returns an error if the transaction fails.
-    pub async fn sync_indexes_state(
-        &self,
-        wallet: &EvmWallet,
-        asset: Address,
-    ) -> Result<TransactionReceipt> {
-        let pool = PoolV3::new(self.pool, &wallet.client);
-
-        let sig = pool.syncIndexesState(asset).send().await?.get_receipt().await?;
+    pub async fn sync_indexes_state(&self, asset: Address) -> Result<TransactionReceipt> {
+        let sig = self.pool.syncIndexesState(asset).send().await?.get_receipt().await?;
 
         Ok(sig)
     }
@@ -1151,14 +967,8 @@ impl AaveV3 {
     /// # Errors
     ///
     /// Returns an error if the transaction fails.
-    pub async fn sync_rates_state(
-        &self,
-        wallet: &EvmWallet,
-        asset: Address,
-    ) -> Result<TransactionReceipt> {
-        let pool = PoolV3::new(self.pool, &wallet.client);
-
-        let sig = pool.syncRatesState(asset).send().await?.get_receipt().await?;
+    pub async fn sync_rates_state(&self, asset: Address) -> Result<TransactionReceipt> {
+        let sig = self.pool.syncRatesState(asset).send().await?.get_receipt().await?;
 
         Ok(sig)
     }
@@ -1172,13 +982,10 @@ impl AaveV3 {
     /// Returns an error if the transaction fails.
     pub async fn update_flashloan_premium(
         &self,
-        wallet: &EvmWallet,
         flashloan_premium: u128,
     ) -> Result<TransactionReceipt> {
-        let pool = PoolV3::new(self.pool, &wallet.client);
-
         let sig =
-            pool.updateFlashloanPremium(flashloan_premium).send().await?.get_receipt().await?;
+            self.pool.updateFlashloanPremium(flashloan_premium).send().await?.get_receipt().await?;
 
         Ok(sig)
     }

@@ -19,34 +19,28 @@ Aave V3 is a decentralized lending protocol that allows users to supply assets a
 #### Rust
 
 ```rust,ignore
-use std::str::FromStr;
-
-use alloy::primitives::Address;
 use bonanca::defi::AaveV3;
 use bonanca::wallets::evm::EvmWallet;
 
 #[tokio::main]
-async fn main() -> Result<()> {
+async fn main() -> anyhow::Result<()> {
     // Initialize wallet
     let wallet = EvmWallet::new(
         "private_key",
         "rpc_url",
-        137  // Chain ID for Polygon
+        137, // Chain ID for Polygon
     )?;
 
     // Initialize Aave V3 with the Polygon pool address
-    let aave = AaveV3::new("0x794a61358D6845594F94dc1DB02A252b5b4814aD");
+    let aave = AaveV3::new("0x794a61358D6845594F94dc1DB02A252b5b4814aD", &wallet)?;
 
     // Example 1: Supply USDC
     let usdc_address = "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359";
-    let receipt = aave.supply(&wallet, usdc_address, 100.0).await?;
+    let receipt = aave.supply(usdc_address, 100.0).await?;
     println!("Supply tx: {:?}", receipt.transaction_hash);
 
     // Example 2: Check user account data
-    let user_data = aave.get_user_data(
-        &wallet.pubkey.to_string(),
-        &wallet.client
-    ).await?;
+    let user_data = aave.get_user_data(&wallet.pubkey.to_string()).await?;
     println!("Health Factor: {}", user_data.health_factor);
     println!("Total Collateral: {}", user_data.total_collateral);
     println!("Total Debt: {}", user_data.total_debt);
@@ -54,15 +48,15 @@ async fn main() -> Result<()> {
 
     // Example 3: Borrow WETH
     let weth_address = "0x7ceB23fD6bC0adD59E27f9EA9d0231e0f01cc726";
-    let borrow_receipt = aave.borrow(&wallet, weth_address, 0.5).await?;
+    let borrow_receipt = aave.borrow(weth_address, 0.5).await?;
     println!("Borrow tx: {:?}", borrow_receipt.transaction_hash);
 
     // Example 4: Repay borrowed tokens
-    let repay_receipt = aave.repay(&wallet, weth_address, 0.3).await?;
+    let repay_receipt = aave.repay(weth_address, 0.3).await?;
     println!("Repay tx: {:?}", repay_receipt.transaction_hash);
 
     // Example 5: Withdraw collateral
-    let withdraw_receipt = aave.withdraw(&wallet, usdc_address, 50.0).await?;
+    let withdraw_receipt = aave.withdraw(usdc_address, 50.0).await?;
     println!("Withdraw tx: {:?}", withdraw_receipt.transaction_hash);
 
     Ok(())
@@ -124,7 +118,8 @@ print(f"Withdraw tx: {withdraw_receipt['transaction_hash']}")
 
 ### Important Notes
 
-- In Rust, `AaveV3::new` expects an `alloy::primitives::Address`; in Python it accepts an address string and raises `RuntimeError` for an invalid address
+- In Rust, `AaveV3::new` takes the pool address string and a wallet reference, and returns an error if the address is invalid
+- Python `AaveV3(pool)` accepts an address string; an invalid address raises `RuntimeError` when a method is called
 - Ensure sufficient collateral before borrowing
 - Monitor your health factor to avoid liquidation
 - The health factor formula considers collateral and debt ratios
@@ -395,55 +390,42 @@ use bonanca::defi::UniswapV2;
 use bonanca::wallets::evm::EvmWallet;
 
 #[tokio::main]
-async fn main() -> Result<()> {
+async fn main() -> anyhow::Result<()> {
     let wallet = EvmWallet::new(
         "private_key",
         "https://eth-mainnet.example.com",
-        1
+        1,
     )?;
 
     // Ethereum mainnet Uniswap V2 deployment
-    let uniswap = UniswapV2::new(
-        Address::from_str("0x5C69bEe701ef814a2B6a3EDD4B1652CB9cc5aA6f")?, // factory
-        Address::from_str("0x7a250d5630B4cF539739dF2C5dAcb4c659F2488D")?, // router
-    );
+    let factory = "0x5C69bEe701ef814a2B6a3EDD4B1652CB9cc5aA6f";
+    let router = "0x7a250d5630B4cF539739dF2C5dAcb4c659F2488D";
+    let uniswap = UniswapV2::new(factory, router, &wallet)?;
 
     let weth = Address::from_str("0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2")?;
     let usdc = Address::from_str("0xA0b86991c6218b36c1d19D445a3459C338EDeF78")?;
     let path = [weth, usdc];
 
     // Example 1: Look up the pair contract
-    let pair = uniswap.get_pair(weth, usdc, &wallet.client).await?;
+    let pair = uniswap.get_pair(weth, usdc).await?;
     println!("Pair: {pair}");
 
     // Example 2: Quote output for swapping 1 WETH (18 decimals)
     let amount_in = U256::from(10u128.pow(18));
-    let amounts = uniswap.get_amounts_out(amount_in, &path, &wallet.client).await?;
+    let amounts = uniswap.get_amounts_out(amount_in, &path).await?;
     println!("Expected output: {}", amounts[amounts.len() - 1]);
 
     // Example 3: Approve router, then swap exact input for at least `amount_out_min` output
-    wallet
-        .approve_token_spending(
-            &weth.to_string(),
-            &uniswap.router.to_string(),
-            1.0,
-        )
-        .await?;
+    wallet.approve_token_spending(&weth.to_string(), router, 1.0).await?;
     let deadline = U256::from(u64::MAX); // replace with a real Unix timestamp
     let amount_out_min = amounts[amounts.len() - 1] * U256::from(99) / U256::from(100); // 1% slippage
     let receipt = uniswap
-        .swap_exact_tokens_for_tokens(
-            &wallet,
-            amount_in,
-            amount_out_min,
-            &path,
-            deadline,
-        )
+        .swap_exact_tokens_for_tokens(amount_in, amount_out_min, &path, deadline)
         .await?;
     println!("Swap tx: {:?}", receipt.transaction_hash);
 
     // Example 4: Create a pair for two tokens
-    let receipt = uniswap.create_pair(&wallet, weth, usdc).await?;
+    let receipt = uniswap.create_pair(weth, usdc).await?;
     println!("Create pair tx: {:?}", receipt.transaction_hash);
 
     Ok(())
@@ -452,6 +434,7 @@ async fn main() -> Result<()> {
 
 ### Important Notes
 
+- `UniswapV2::new` takes the factory and router address strings plus a wallet reference
 - Factory and router addresses vary by chain; Uniswap V2 is deployed at `0x5C69bEe701ef814a2B6a3EDD4B1652CB9cc5aA6f` / `0x7a250d5630B4cF539739dF2C5dAcb4c659F2488D` on Ethereum mainnet
 - Requires ERC-20 approval of `path[0]` for the router before swapping (`EvmWallet::approve_token_spending`)
 - Swap amounts are raw token units; convert with `EvmWallet::parse_token` / `format_token`
@@ -484,45 +467,41 @@ use bonanca::defi::{ISwapRouter, UniswapV3};
 use bonanca::wallets::evm::EvmWallet;
 
 #[tokio::main]
-async fn main() -> Result<()> {
+async fn main() -> anyhow::Result<()> {
     let wallet = EvmWallet::new(
         "private_key",
         "https://eth-mainnet.example.com",
-        1
+        1,
     )?;
 
     // Ethereum mainnet Uniswap V3 deployment
-    let uniswap = UniswapV3::new(
-        Address::from_str("0xE592427A0AEce92De3Edee1F18E0157C05861564")?, // SwapRouter
-        Address::from_str("0xC36442b4a4522E871399CD717aBDD847Ab11FE88")?, // NonfungiblePositionManager
-    );
+    let router = "0xE592427A0AEce92De3Edee1F18E0157C05861564"; // SwapRouter
+    let position_manager = "0xC36442b4a4522E871399CD717aBDD847Ab11FE88"; // NonfungiblePositionManager
+    let uniswap = UniswapV3::new(router, position_manager, &wallet)?;
 
     let weth = Address::from_str("0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2")?;
     let usdc = Address::from_str("0xA0b86991c6218b36c1d19D445a3459C338EDeF78")?;
     let deadline = U256::from(u64::MAX); // replace with a real Unix timestamp
 
     // Example 1: Swap exact input, single hop (1% pool fee)
-    wallet.approve_token_spending(&weth.to_string(), &uniswap.router.to_string(), 1.0).await?;
+    wallet.approve_token_spending(&weth.to_string(), router, 1.0).await?;
     let receipt = uniswap
-        .exact_input_single(
-            &wallet,
-            ISwapRouter::ExactInputSingleParams {
-                tokenIn: weth,
-                tokenOut: usdc,
-                fee: 3000,
-                recipient: wallet.pubkey,
-                deadline,
-                amountIn: U256::from(10u128.pow(18)),
-                amountOutMinimum: U256::ZERO, // set a real slippage bound
-                sqrtPriceLimitX96: Default::default(), // no price limit
-            },
-        )
+        .exact_input_single(ISwapRouter::ExactInputSingleParams {
+            tokenIn: weth,
+            tokenOut: usdc,
+            fee: 3000,
+            recipient: wallet.pubkey,
+            deadline,
+            amountIn: U256::from(10u128.pow(18)),
+            amountOutMinimum: U256::ZERO, // set a real slippage bound
+            sqrtPriceLimitX96: Default::default(), // no price limit
+        })
         .await?;
     println!("Swap tx: {:?}", receipt.transaction_hash);
 
     // Example 2: Query a minted position
     let token_id = U256::from(1);
-    let position = uniswap.positions(token_id, &wallet.client).await?;
+    let position = uniswap.positions(token_id).await?;
     println!("Liquidity: {}", position.liquidity);
 
     Ok(())
@@ -531,8 +510,9 @@ async fn main() -> Result<()> {
 
 ### Important Notes
 
+- `UniswapV3::new` takes the router and position manager address strings plus a wallet reference
 - Router and position manager addresses vary by chain; on Ethereum mainnet `SwapRouter` is `0xE592427A0AEce92De3Edee1F18E0157C05861564` and `NonfungiblePositionManager` is `0xC36442b4a4522E871399CD717aBDD847Ab11FE88`
-- `router_v3` is the original Uniswap V3 `SwapRouter`; pool `fee` tiers are `uint24` (e.g. `500`, `3000`, `10000`)
+- Pool `fee` tiers are `uint24` (e.g. `500`, `3000`, `10000`)
 - Requires ERC-20 approval before swaps and before minting / increasing liquidity
 - Swap amounts are raw token units; convert with `EvmWallet::parse_token` / `format_token`
 - Set `deadline` to a real Unix timestamp; the transaction reverts after it

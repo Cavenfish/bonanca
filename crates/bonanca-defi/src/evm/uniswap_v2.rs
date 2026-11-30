@@ -1,5 +1,7 @@
 //! Uniswap V2 [`UniswapV2Factory`] and [`UniswapV2Router02`] contract bindings and helpers.
 
+use std::str::FromStr;
+
 use alloy::{
     primitives::{Address, U256},
     providers::DynProvider,
@@ -23,18 +25,27 @@ sol! {
     "src/evm/ABI/uniswap/router_v2.json"
 }
 
+use UniswapV2Factory::UniswapV2FactoryInstance;
+use UniswapV2Router02::UniswapV2Router02Instance;
+
 /// Client for Uniswap V2 factory and router contracts on a single chain.
-pub struct UniswapV2 {
-    /// Address of the Uniswap V2 `UniswapV2Factory` contract.
-    pub factory: Address,
-    /// Address of the Uniswap V2 `UniswapV2Router02` contract.
-    pub router: Address,
+pub struct UniswapV2<'a> {
+    factory: UniswapV2FactoryInstance<&'a DynProvider>,
+    router: UniswapV2Router02Instance<&'a DynProvider>,
+    wallet: &'a EvmWallet,
 }
 
-impl UniswapV2 {
+impl<'a> UniswapV2<'a> {
     /// Creates a [`UniswapV2`] instance pointing at `factory` and `router`.
-    pub fn new(factory: Address, router: Address) -> Self {
-        Self { factory, router }
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if `factory` or `router` is not a valid address.
+    pub fn new(factory: &str, router: &str, wallet: &'a EvmWallet) -> Result<Self> {
+        let factory = UniswapV2Factory::new(Address::from_str(factory)?, &wallet.client);
+        let router = UniswapV2Router02::new(Address::from_str(router)?, &wallet.client);
+
+        Ok(Self { factory, router, wallet })
     }
 
     /// Returns the address of the pair for `token_a` and `token_b`.
@@ -44,15 +55,8 @@ impl UniswapV2 {
     /// # Errors
     ///
     /// Returns an error if the contract call fails.
-    pub async fn get_pair(
-        &self,
-        token_a: Address,
-        token_b: Address,
-        client: &DynProvider,
-    ) -> Result<Address> {
-        let factory = UniswapV2Factory::new(self.factory, client);
-
-        let pair = factory.getPair(token_a, token_b).call().await?;
+    pub async fn get_pair(&self, token_a: Address, token_b: Address) -> Result<Address> {
+        let pair = self.factory.getPair(token_a, token_b).call().await?;
 
         Ok(pair)
     }
@@ -62,10 +66,8 @@ impl UniswapV2 {
     /// # Errors
     ///
     /// Returns an error if the contract call fails.
-    pub async fn all_pairs(&self, index: U256, client: &DynProvider) -> Result<Address> {
-        let factory = UniswapV2Factory::new(self.factory, client);
-
-        let pair = factory.allPairs(index).call().await?;
+    pub async fn all_pairs(&self, index: U256) -> Result<Address> {
+        let pair = self.factory.allPairs(index).call().await?;
 
         Ok(pair)
     }
@@ -75,10 +77,8 @@ impl UniswapV2 {
     /// # Errors
     ///
     /// Returns an error if the contract call fails.
-    pub async fn all_pairs_length(&self, client: &DynProvider) -> Result<U256> {
-        let factory = UniswapV2Factory::new(self.factory, client);
-
-        let length = factory.allPairsLength().call().await?;
+    pub async fn all_pairs_length(&self) -> Result<U256> {
+        let length = self.factory.allPairsLength().call().await?;
 
         Ok(length)
     }
@@ -90,13 +90,10 @@ impl UniswapV2 {
     /// Returns an error if the transaction fails.
     pub async fn create_pair(
         &self,
-        wallet: &EvmWallet,
         token_a: Address,
         token_b: Address,
     ) -> Result<TransactionReceipt> {
-        let factory = UniswapV2Factory::new(self.factory, &wallet.client);
-
-        let sig = factory.createPair(token_a, token_b).send().await?.get_receipt().await?;
+        let sig = self.factory.createPair(token_a, token_b).send().await?.get_receipt().await?;
 
         Ok(sig)
     }
@@ -108,15 +105,8 @@ impl UniswapV2 {
     /// # Errors
     ///
     /// Returns an error if the contract call fails.
-    pub async fn get_amounts_out(
-        &self,
-        amount_in: U256,
-        path: &[Address],
-        client: &DynProvider,
-    ) -> Result<Vec<U256>> {
-        let router = UniswapV2Router02::new(self.router, client);
-
-        let amounts = router.getAmountsOut(amount_in, path.to_vec()).call().await?;
+    pub async fn get_amounts_out(&self, amount_in: U256, path: &[Address]) -> Result<Vec<U256>> {
+        let amounts = self.router.getAmountsOut(amount_in, path.to_vec()).call().await?;
 
         Ok(amounts)
     }
@@ -128,15 +118,8 @@ impl UniswapV2 {
     /// # Errors
     ///
     /// Returns an error if the contract call fails.
-    pub async fn get_amounts_in(
-        &self,
-        amount_out: U256,
-        path: &[Address],
-        client: &DynProvider,
-    ) -> Result<Vec<U256>> {
-        let router = UniswapV2Router02::new(self.router, client);
-
-        let amounts = router.getAmountsIn(amount_out, path.to_vec()).call().await?;
+    pub async fn get_amounts_in(&self, amount_out: U256, path: &[Address]) -> Result<Vec<U256>> {
+        let amounts = self.router.getAmountsIn(amount_out, path.to_vec()).call().await?;
 
         Ok(amounts)
     }
@@ -151,20 +134,18 @@ impl UniswapV2 {
     /// Returns an error if the transaction fails.
     pub async fn swap_exact_tokens_for_tokens(
         &self,
-        wallet: &EvmWallet,
         amount_in: U256,
         amount_out_min: U256,
         path: &[Address],
         deadline: U256,
     ) -> Result<TransactionReceipt> {
-        let router = UniswapV2Router02::new(self.router, &wallet.client);
-
-        let sig = router
+        let sig = self
+            .router
             .swapExactTokensForTokens(
                 amount_in,
                 amount_out_min,
                 path.to_vec(),
-                wallet.pubkey,
+                self.wallet.pubkey,
                 deadline,
             )
             .send()
@@ -185,20 +166,18 @@ impl UniswapV2 {
     /// Returns an error if the transaction fails.
     pub async fn swap_tokens_for_exact_tokens(
         &self,
-        wallet: &EvmWallet,
         amount_out: U256,
         amount_in_max: U256,
         path: &[Address],
         deadline: U256,
     ) -> Result<TransactionReceipt> {
-        let router = UniswapV2Router02::new(self.router, &wallet.client);
-
-        let sig = router
+        let sig = self
+            .router
             .swapTokensForExactTokens(
                 amount_out,
                 amount_in_max,
                 path.to_vec(),
-                wallet.pubkey,
+                self.wallet.pubkey,
                 deadline,
             )
             .send()

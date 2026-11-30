@@ -35,8 +35,7 @@ async fn main() -> Result<()> {
     )?;
 
     // Initialize Aave V3 with the Polygon pool address
-    let pool = Address::from_str("0x794a61358D6845594F94dc1DB02A252b5b4814aD")?;
-    let aave = AaveV3::new(pool);
+    let aave = AaveV3::new("0x794a61358D6845594F94dc1DB02A252b5b4814aD");
 
     // Example 1: Supply USDC
     let usdc_address = "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359";

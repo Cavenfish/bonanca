@@ -26,8 +26,9 @@ pub struct AaveV3 {
 
 impl AaveV3 {
     /// Creates an [`AaveV3`] instance for `pool` address.
-    pub fn new(pool: Address) -> Self {
-        Self { pool }
+    pub fn new(pool: &str) -> Result<Self> {
+        let pool = Address::from_str(pool)?;
+        Ok(Self { pool })
     }
 
     /// Returns the legacy reserve data of every reserve listed in the pool.

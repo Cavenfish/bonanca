@@ -11,7 +11,6 @@ members = ["crates/*", "examples/crates/*"]
 alloy = "2.0.4"
 alloy-primitives = "1.5.7"
 anyhow = "1.0.102"
-bonanca-api-lib = { path = "./crates/bonanca-api-lib" }
 bonanca-keyvault = { path = "./crates/bonanca-keyvault" }
 serde = { version = "1.0.228", features = ["derive"] }
 serde_json = "1.0.149"

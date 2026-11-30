@@ -5,5 +5,5 @@ edition = "2024"
 
 [dependencies]
 anyhow.workspace = true
-bonanca-api-lib.workspace = true
+bonanca-api-lib = { path = "../bonanca-api-lib" }
 serde.workspace = true

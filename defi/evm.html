@@ -193,27 +193,24 @@
 use bonanca::wallets::evm::EvmWallet;
 
 #[tokio::main]
-async fn main() -&gt; Result&lt;()&gt; {
+async fn main() -&gt; anyhow::Result&lt;()&gt; {
     // Initialize wallet
     let wallet = EvmWallet::new(
         "private_key",
         "rpc_url",
-        137  // Chain ID for Polygon
+        137, // Chain ID for Polygon
     )?;
 
-    // Initialize Aave V3 for Polygon (chain_id=137)
-    let aave = AaveV3::new(137);
+    // Initialize Aave V3 with the Polygon pool address
+    let aave = AaveV3::new("0x794a61358D6845594F94dc1DB02A252b5b4814aD", &amp;wallet)?;
 
     // Example 1: Supply USDC
     let usdc_address = "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359";
-    let receipt = aave.supply(&amp;wallet, usdc_address, 100.0).await?;
+    let receipt = aave.supply(usdc_address, 100.0).await?;
     println!("Supply tx: {:?}", receipt.transaction_hash);
 
     // Example 2: Check user account data
-    let user_data = aave.get_user_data(
-        &amp;wallet.pubkey.to_string(),
-        &amp;wallet.client
-    ).await?;
+    let user_data = aave.get_user_data(&amp;wallet.pubkey.to_string()).await?;
     println!("Health Factor: {}", user_data.health_factor);
     println!("Total Collateral: {}", user_data.total_collateral);
     println!("Total Debt: {}", user_data.total_debt);
@@ -221,15 +218,15 @@ async fn main() -&gt; Result&lt;()&gt; {
 
     // Example 3: Borrow WETH
     let weth_address = "0x7ceB23fD6bC0adD59E27f9EA9d0231e0f01cc726";
-    let borrow_receipt = aave.borrow(&amp;wallet, weth_address, 0.5).await?;
+    let borrow_receipt = aave.borrow(weth_address, 0.5).await?;
     println!("Borrow tx: {:?}", borrow_receipt.transaction_hash);
 
     // Example 4: Repay borrowed tokens
-    let repay_receipt = aave.repay(&amp;wallet, weth_address, 0.3).await?;
+    let repay_receipt = aave.repay(weth_address, 0.3).await?;
     println!("Repay tx: {:?}", repay_receipt.transaction_hash);
 
     // Example 5: Withdraw collateral
-    let withdraw_receipt = aave.withdraw(&amp;wallet, usdc_address, 50.0).await?;
+    let withdraw_receipt = aave.withdraw(usdc_address, 50.0).await?;
     println!("Withdraw tx: {:?}", withdraw_receipt.transaction_hash);
 
     Ok(())
@@ -244,8 +241,8 @@ wallet = bonanca.wallets.EvmWallet(
     137  # Chain ID for Polygon
 )
 
-# Initialize Aave V3
-aave = bonanca.defi.AaveV3(137)
+# Initialize Aave V3 with the Polygon pool address
+aave = bonanca.defi.AaveV3("0x794a61358D6845594F94dc1DB02A252b5b4814aD")
 
 # Token addresses on Polygon
 usdc = "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359"
@@ -273,18 +270,20 @@ print(f"Repay tx: {repay_receipt['transaction_hash']}")
 withdraw_receipt = aave.withdraw(wallet, usdc, 50.0)
 print(f"Withdraw tx: {withdraw_receipt['transaction_hash']}")
 </code></pre>
-<h3 id="chain-ids"><a class="header" href="#chain-ids">Chain IDs</a></h3>
-<p>Common Aave V3 deployments:</p>
+<h3 id="pool-addresses"><a class="header" href="#pool-addresses">Pool Addresses</a></h3>
+<p><code>AaveV3::new</code> takes the <code>Pool</code> contract address, not a chain ID. Common Aave V3 pools:</p>
 <ul>
-<li>Ethereum: 1</li>
-<li>Polygon: 137</li>
-<li>Arbitrum: 42161</li>
-<li>Optimism: 10</li>
-<li>Base: 8453</li>
-<li>Avalanche: 43114</li>
+<li>Ethereum: <code>0x87870Bca3F3fD6335C3F4ce8392D69350B4fA4E2</code></li>
+<li>Polygon: <code>0x794a61358D6845594F94dc1DB02A252b5b4814aD</code></li>
+<li>Arbitrum: <code>0x794a61358D6845594F94dc1DB02A252b5b4814aD</code></li>
+<li>Optimism: <code>0x794a61358D6845594F94dc1DB02A252b5b4814aD</code></li>
+<li>Base: <code>0xA238Dd80C259a72e81d7e4664a9801593F98d1c5</code></li>
+<li>Avalanche: <code>0x794a61358D6845594F94dc1DB02A252b5b4814aD</code></li>
 </ul>
 <h3 id="important-notes"><a class="header" href="#important-notes">Important Notes</a></h3>
 <ul>
+<li>In Rust, <code>AaveV3::new</code> takes the pool address string and a wallet reference, and returns an error if the address is invalid</li>
+<li>Python <code>AaveV3(pool)</code> accepts an address string; an invalid address raises <code>RuntimeError</code> when a method is called</li>
 <li>Ensure sufficient collateral before borrowing</li>
 <li>Monitor your health factor to avoid liquidation</li>
 <li>The health factor formula considers collateral and debt ratios</li>
@@ -447,13 +446,12 @@ print(f"Price limit order: {price_uid}")
 </ul>
 <hr />
 <h2 id="morpho---lending-optimization"><a class="header" href="#morpho---lending-optimization">Morpho - Lending Optimization</a></h2>
-<p>Morpho optimizes lending by matching users peer-to-peer while falling back to lending pools. The MorphoVaultV1 interface provides access to Morpho vaults.</p>
+<p>Morpho optimizes lending by matching users peer-to-peer while falling back to lending pools. The <code>MorphoVaultV1</code> interface provides access to a Morpho Vault V1 contract.</p>
 <h3 id="overview-2"><a class="header" href="#overview-2">Overview</a></h3>
 <ul>
-<li><strong>Supply</strong>: Deposit into optimized vaults</li>
-<li><strong>Withdraw</strong>: Withdraw from vaults</li>
-<li><strong>Vault Data</strong>: Query available vaults for specific tokens</li>
-<li><strong>User Positions</strong>: Track user's vault positions</li>
+<li><strong>Supply</strong>: Deposit underlying assets into a vault</li>
+<li><strong>Withdraw</strong>: Withdraw underlying assets from a vault</li>
+<li><strong>Vault Calls</strong>: Read vault state and execute vault contract methods</li>
 </ul>
 <h3 id="supported-operations-2"><a class="header" href="#supported-operations-2">Supported Operations</a></h3>
 <h4 id="rust-2"><a class="header" href="#rust-2">Rust</a></h4>
@@ -461,48 +459,22 @@ print(f"Price limit order: {price_uid}")
 use bonanca::wallets::evm::EvmWallet;
 
 #[tokio::main]
-async fn main() -&gt; Result&lt;()&gt; {
+async fn main() -&gt; anyhow::Result&lt;()&gt; {
     let wallet = EvmWallet::new(
         "private_key",
         "https://polygon-rpc.com",
-        137
+        137,
     )?;
 
-    let morpho = MorphoVaultV1::new();
+    let vault_address = "0x..."; // Morpho Vault V1 address
+    let morpho = MorphoVaultV1::new(vault_address, &amp;wallet)?;
 
-    // Example 1: Get user's vault positions
-    let user_positions = morpho.get_user_data(
-        &amp;wallet.pubkey.to_string(),
-        137  // Chain ID
-    ).await?;
-    println!("User positions: {:?}", user_positions);
-
-    // Example 2: Find USDC vaults
-    let usdc_vaults = morpho.get_token_vaults(
-        "USDC",
-        137
-    ).await?;
-    println!("Available USDC vaults: {}", usdc_vaults.len());
-    for vault in &amp;usdc_vaults {
-        println!("Vault: {:?}", vault);
-    }
-
-    // Example 3: Supply to a vault
-    // First, get a vault address from get_token_vaults()
-    let vault_address = "0x..."; // Example vault address
-    let deposit_receipt = morpho.supply(
-        &amp;wallet,
-        vault_address,
-        100.0  // Amount in decimal format
-    ).await?;
+    // Supply 100.0 underlying tokens to the vault
+    let deposit_receipt = morpho.supply(100.0).await?;
     println!("Deposit tx: {:?}", deposit_receipt.transaction_hash);
 
-    // Example 4: Withdraw from vault
-    let withdraw_receipt = morpho.withdraw(
-        &amp;wallet,
-        vault_address,
-        50.0
-    ).await?;
+    // Withdraw 50.0 underlying tokens from the vault
+    let withdraw_receipt = morpho.withdraw(50.0).await?;
     println!("Withdraw tx: {:?}", withdraw_receipt.transaction_hash);
 
     Ok(())
@@ -516,53 +488,175 @@ wallet = bonanca.wallets.EvmWallet(
     137
 )
 
-morpho = bonanca.defi.MorphoVaultV1()
-
-# Get user's vault positions
-user_data = morpho.get_user_data(wallet.pubkey, 137, wallet)
-print(f"User positions: {user_data}")
-
-# Find USDC vaults
-usdc_vaults = morpho.get_token_vaults("USDC", 137, wallet)
-print(f"Available vaults: {usdc_vaults}")
-
-# Supply to a vault (replace with actual vault address)
 vault_address = "0x..."
-deposit_receipt = morpho.supply(wallet, vault_address, 100.0)
+morpho = bonanca.defi.MorphoVaultV1(vault_address)
+
+# Supply 100.0 underlying tokens to the vault
+deposit_receipt = morpho.supply(wallet, 100.0)
 print(f"Deposit tx: {deposit_receipt['transaction_hash']}")
 
-# Withdraw from vault
-withdraw_receipt = morpho.withdraw(wallet, vault_address, 50.0)
+# Withdraw 50.0 underlying tokens from the vault
+withdraw_receipt = morpho.withdraw(wallet, 50.0)
 print(f"Withdraw tx: {withdraw_receipt['transaction_hash']}")
 </code></pre>
-<h3 id="morpho-vaults"><a class="header" href="#morpho-vaults">Morpho Vaults</a></h3>
-<p>Morpho offers specialized vaults for different strategies:</p>
-<ul>
-<li><strong>USDC Vaults</strong>: Stable yield on USDC</li>
-<li><strong>WETH Vaults</strong>: Ethereum staking</li>
-<li><strong>Strategy Vaults</strong>: Custom yield strategies</li>
-<li><strong>Metamorpho Vaults</strong>: User-created vault bundles</li>
-</ul>
 <h3 id="important-notes-2"><a class="header" href="#important-notes-2">Important Notes</a></h3>
 <ul>
+<li><code>MorphoVaultV1</code> is bound to a specific vault and wallet</li>
 <li>Vault addresses vary by chain</li>
 <li>Deposits are immediately invested</li>
 <li>Withdrawals may take time depending on vault liquidity</li>
 <li>Each vault has different risk/reward profiles</li>
-<li>Query vault details for APY and TVL information</li>
+</ul>
+<hr />
+<h2 id="uniswap-v2---automated-market-maker"><a class="header" href="#uniswap-v2---automated-market-maker">Uniswap V2 - Automated Market Maker</a></h2>
+<p>Uniswap V2 is a decentralized exchange where every trading pair is a liquidity pool. The <code>UniswapV2</code> interface wraps the <code>UniswapV2Factory</code> and <code>UniswapV2Router02</code> contracts.</p>
+<h3 id="overview-3"><a class="header" href="#overview-3">Overview</a></h3>
+<ul>
+<li><strong>Pairs</strong>: Look up pair contracts and create new pairs</li>
+<li><strong>Price Quotes</strong>: Compute swap outputs and inputs across a route</li>
+<li><strong>Swaps</strong>: Execute exact-input or exact-output token swaps</li>
+<li><strong>Raw Bindings</strong>: Full <code>UniswapV2Factory</code> / <code>UniswapV2Router02</code> contract bindings</li>
+</ul>
+<h3 id="supported-operations-3"><a class="header" href="#supported-operations-3">Supported Operations</a></h3>
+<h4 id="rust-3"><a class="header" href="#rust-3">Rust</a></h4>
+<pre><code class="language-rust ignore">use std::str::FromStr;
+
+use alloy_primitives::{Address, U256};
+use bonanca::defi::UniswapV2;
+use bonanca::wallets::evm::EvmWallet;
+
+#[tokio::main]
+async fn main() -&gt; anyhow::Result&lt;()&gt; {
+    let wallet = EvmWallet::new(
+        "private_key",
+        "https://eth-mainnet.example.com",
+        1,
+    )?;
+
+    // Ethereum mainnet Uniswap V2 deployment
+    let factory = "0x5C69bEe701ef814a2B6a3EDD4B1652CB9cc5aA6f";
+    let router = "0x7a250d5630B4cF539739dF2C5dAcb4c659F2488D";
+    let uniswap = UniswapV2::new(factory, router, &amp;wallet)?;
+
+    let weth = Address::from_str("0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2")?;
+    let usdc = Address::from_str("0xA0b86991c6218b36c1d19D445a3459C338EDeF78")?;
+    let path = [weth, usdc];
+
+    // Example 1: Look up the pair contract
+    let pair = uniswap.get_pair(weth, usdc).await?;
+    println!("Pair: {pair}");
+
+    // Example 2: Quote output for swapping 1 WETH (18 decimals)
+    let amount_in = U256::from(10u128.pow(18));
+    let amounts = uniswap.get_amounts_out(amount_in, &amp;path).await?;
+    println!("Expected output: {}", amounts[amounts.len() - 1]);
+
+    // Example 3: Approve router, then swap exact input for at least `amount_out_min` output
+    wallet.approve_token_spending(&amp;weth.to_string(), router, 1.0).await?;
+    let deadline = U256::from(u64::MAX); // replace with a real Unix timestamp
+    let amount_out_min = amounts[amounts.len() - 1] * U256::from(99) / U256::from(100); // 1% slippage
+    let receipt = uniswap
+        .swap_exact_tokens_for_tokens(amount_in, amount_out_min, &amp;path, deadline)
+        .await?;
+    println!("Swap tx: {:?}", receipt.transaction_hash);
+
+    // Example 4: Create a pair for two tokens
+    let receipt = uniswap.create_pair(weth, usdc).await?;
+    println!("Create pair tx: {:?}", receipt.transaction_hash);
+
+    Ok(())
+}</code></pre>
+<h3 id="important-notes-3"><a class="header" href="#important-notes-3">Important Notes</a></h3>
+<ul>
+<li><code>UniswapV2::new</code> takes the factory and router address strings plus a wallet reference</li>
+<li>Factory and router addresses vary by chain; Uniswap V2 is deployed at <code>0x5C69bEe701ef814a2B6a3EDD4B1652CB9cc5aA6f</code> / <code>0x7a250d5630B4cF539739dF2C5dAcb4c659F2488D</code> on Ethereum mainnet</li>
+<li>Requires ERC-20 approval of <code>path[0]</code> for the router before swapping (<code>EvmWallet::approve_token_spending</code>)</li>
+<li>Swap amounts are raw token units; convert with <code>EvmWallet::parse_token</code> / <code>format_token</code></li>
+<li><code>get_pair</code> returns the zero address if no pair exists</li>
+<li>Set <code>deadline</code> to a real Unix timestamp; the transaction reverts after it</li>
+<li>Protect swaps with <code>amount_out_min</code> / <code>amount_in_max</code> slippage bounds</li>
+</ul>
+<hr />
+<h2 id="uniswap-v3---concentrated-liquidity-amm"><a class="header" href="#uniswap-v3---concentrated-liquidity-amm">Uniswap V3 - Concentrated Liquidity AMM</a></h2>
+<p>Uniswap V3 concentrates liquidity within custom price ranges. The <code>UniswapV3</code> interface wraps the <code>SwapRouter</code> and <code>NonfungiblePositionManager</code> contracts.</p>
+<h3 id="overview-4"><a class="header" href="#overview-4">Overview</a></h3>
+<ul>
+<li><strong>Swaps</strong>: Exact-input / exact-output single-hop and multi-hop swaps</li>
+<li><strong>Positions</strong>: Mint liquidity NFTs, adjust liquidity, collect fees, burn</li>
+<li><strong>Position Data</strong>: Query position ranges, liquidity, and owed tokens</li>
+<li><strong>Raw Bindings</strong>: Full <code>UniswapV3Router</code> / <code>UniswapV3NonfungiblePositionManager</code> contract bindings</li>
+</ul>
+<h3 id="supported-operations-4"><a class="header" href="#supported-operations-4">Supported Operations</a></h3>
+<h4 id="rust-4"><a class="header" href="#rust-4">Rust</a></h4>
+<pre><code class="language-rust ignore">use std::str::FromStr;
+
+use alloy_primitives::{Address, U256};
+use bonanca::defi::{ISwapRouter, UniswapV3};
+use bonanca::wallets::evm::EvmWallet;
+
+#[tokio::main]
+async fn main() -&gt; anyhow::Result&lt;()&gt; {
+    let wallet = EvmWallet::new(
+        "private_key",
+        "https://eth-mainnet.example.com",
+        1,
+    )?;
+
+    // Ethereum mainnet Uniswap V3 deployment
+    let router = "0xE592427A0AEce92De3Edee1F18E0157C05861564"; // SwapRouter
+    let position_manager = "0xC36442b4a4522E871399CD717aBDD847Ab11FE88"; // NonfungiblePositionManager
+    let uniswap = UniswapV3::new(router, position_manager, &amp;wallet)?;
+
+    let weth = Address::from_str("0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2")?;
+    let usdc = Address::from_str("0xA0b86991c6218b36c1d19D445a3459C338EDeF78")?;
+    let deadline = U256::from(u64::MAX); // replace with a real Unix timestamp
+
+    // Example 1: Swap exact input, single hop (1% pool fee)
+    wallet.approve_token_spending(&amp;weth.to_string(), router, 1.0).await?;
+    let receipt = uniswap
+        .exact_input_single(ISwapRouter::ExactInputSingleParams {
+            tokenIn: weth,
+            tokenOut: usdc,
+            fee: 3000,
+            recipient: wallet.pubkey,
+            deadline,
+            amountIn: U256::from(10u128.pow(18)),
+            amountOutMinimum: U256::ZERO, // set a real slippage bound
+            sqrtPriceLimitX96: Default::default(), // no price limit
+        })
+        .await?;
+    println!("Swap tx: {:?}", receipt.transaction_hash);
+
+    // Example 2: Query a minted position
+    let token_id = U256::from(1);
+    let position = uniswap.positions(token_id).await?;
+    println!("Liquidity: {}", position.liquidity);
+
+    Ok(())
+}</code></pre>
+<h3 id="important-notes-4"><a class="header" href="#important-notes-4">Important Notes</a></h3>
+<ul>
+<li><code>UniswapV3::new</code> takes the router and position manager address strings plus a wallet reference</li>
+<li>Router and position manager addresses vary by chain; on Ethereum mainnet <code>SwapRouter</code> is <code>0xE592427A0AEce92De3Edee1F18E0157C05861564</code> and <code>NonfungiblePositionManager</code> is <code>0xC36442b4a4522E871399CD717aBDD847Ab11FE88</code></li>
+<li>Pool <code>fee</code> tiers are <code>uint24</code> (e.g. <code>500</code>, <code>3000</code>, <code>10000</code>)</li>
+<li>Requires ERC-20 approval before swaps and before minting / increasing liquidity</li>
+<li>Swap amounts are raw token units; convert with <code>EvmWallet::parse_token</code> / <code>format_token</code></li>
+<li>Set <code>deadline</code> to a real Unix timestamp; the transaction reverts after it</li>
+<li>Protect swaps with <code>amountOutMinimum</code> / <code>amountInMaximum</code>, and liquidity changes with <code>amount0Min</code> / <code>amount1Min</code></li>
+<li>Liquidity positions are ERC-721 NFTs; approve or use <code>setApprovalForAll</code> on <code>NonfungiblePositionManager</code> for operators</li>
 </ul>
 <hr />
 <h2 id="0x-zerox---dex-aggregator"><a class="header" href="#0x-zerox---dex-aggregator">0x (ZeroX) - DEX Aggregator</a></h2>
 <p>0x is a decentralized exchange aggregator that sources liquidity from multiple DEXs to find the best prices for token swaps.</p>
-<h3 id="overview-3"><a class="header" href="#overview-3">Overview</a></h3>
+<h3 id="overview-5"><a class="header" href="#overview-5">Overview</a></h3>
 <ul>
 <li><strong>Swap Quotes</strong>: Get best available swap prices</li>
 <li><strong>Quick Swaps</strong>: Execute swaps in one transaction</li>
 <li><strong>Issue Checking</strong>: Verify swap feasibility</li>
 <li><strong>Multi-source Routing</strong>: Optimal liquidity from multiple DEXs</li>
 </ul>
-<h3 id="supported-operations-3"><a class="header" href="#supported-operations-3">Supported Operations</a></h3>
-<h4 id="rust-3"><a class="header" href="#rust-3">Rust</a></h4>
+<h3 id="supported-operations-5"><a class="header" href="#supported-operations-5">Supported Operations</a></h3>
+<h4 id="rust-5"><a class="header" href="#rust-5">Rust</a></h4>
 <pre><code class="language-rust ignore">use bonanca::defi::ZeroX;
 use bonanca::wallets::evm::EvmWallet;
 
@@ -681,7 +775,7 @@ print(f"Quick swap tx: {quick_receipt['transaction_hash']}")
 <li><strong>allowance_target</strong>: Address to approve for token spending</li>
 <li><strong>liquidity_available</strong>: Whether sufficient liquidity exists</li>
 </ul>
-<h3 id="important-notes-3"><a class="header" href="#important-notes-3">Important Notes</a></h3>
+<h3 id="important-notes-5"><a class="header" href="#important-notes-5">Important Notes</a></h3>
 <ul>
 <li>Requires 0x API key (free tier available)</li>
 <li>Always check issues before executing trades</li>

@@ -1,0 +1,10 @@
+[package]
+name = "bonanca-evm"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+alloy.workspace = true
+alloy-primitives.workspace = true
+bonanca-keyvault.workspace = true
+thiserror.workspace = true

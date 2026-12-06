@@ -5,84 +5,27 @@
 //! loaded wallets also carry a [`LocalSigner`] so the provider can sign and broadcast
 //! transactions.
 
-use std::{num::ParseFloatError, path::Path, str::FromStr};
+use std::{path::Path, str::FromStr};
 
 use alloy::{
-    contract::Error as ContractError,
-    hex::FromHexError,
     network::TransactionBuilder,
-    providers::{DynProvider, PendingTransactionError, Provider, ProviderBuilder},
+    providers::{DynProvider, Provider, ProviderBuilder},
     rpc::types::{TransactionReceipt, TransactionRequest},
     signers::{
-        Error as SignerError, Signer,
+        Signer,
         k256::ecdsa::SigningKey,
         local::{LocalSigner, PrivateKeySigner},
     },
     sol,
-    transports::{TransportError, http::reqwest::Url},
+    transports::http::reqwest::Url,
 };
 use alloy_primitives::{
     Address, AddressError, FixedBytes, Signature, U256, Uint,
-    utils::{UnitsError, format_ether, format_units, parse_ether, parse_units},
+    utils::{format_ether, format_units, parse_ether, parse_units},
 };
-use bonanca_keyvault::{KeyVaultErrors, hd_keys::HDkeys, keyvault::KeyVault};
-use thiserror::Error;
+use bonanca_keyvault::{hd_keys::HDkeys, keyvault::KeyVault};
 
-use crate::{
-    GeneralWalletErrors, HdWalletLoad, HdWalletView, HdWallets, WalletErrors, WalletLoad,
-    WalletView,
-};
-
-/// Errors produced while interacting with an [`EvmWallet`].
-#[derive(Error, Debug)]
-#[non_exhaustive]
-pub enum EvmWalletErrors {
-    /// Errors common to all wallets (keys, vault, signer status, URL parsing).
-    #[error(transparent)]
-    General(#[from] GeneralWalletErrors),
-
-    /// An EVM address string is invalid or malformed.
-    #[error("invalid EVM address: {0}")]
-    InvalidAddress(#[from] AddressError),
-
-    /// Parsing or formatting token or native currency units failed.
-    #[error("unit conversion error: {0}")]
-    Units(#[from] UnitsError),
-
-    /// An error occurred during transport or RPC communication with the EVM node.
-    #[error("EVM transport error: {0}")]
-    Transport(#[from] TransportError),
-
-    /// An error occurred while interacting with an EVM smart contract.
-    #[error("contract interaction error: {0}")]
-    Contract(#[from] ContractError),
-
-    /// An error occurred while waiting for an EVM transaction receipt or confirmation.
-    #[error("pending transaction error: {0}")]
-    PendingTransaction(#[from] PendingTransactionError),
-
-    /// An error occurred while signing an EVM hash or transaction.
-    #[error("EVM signing error: {0}")]
-    Signer(#[from] SignerError),
-}
-
-impl From<KeyVaultErrors> for EvmWalletErrors {
-    fn from(err: KeyVaultErrors) -> Self {
-        Self::General(GeneralWalletErrors::KeyVault(err))
-    }
-}
-
-impl From<FromHexError> for EvmWalletErrors {
-    fn from(err: FromHexError) -> Self {
-        Self::InvalidAddress(AddressError::Hex(err))
-    }
-}
-
-impl From<ParseFloatError> for EvmWalletErrors {
-    fn from(err: ParseFloatError) -> Self {
-        Self::General(GeneralWalletErrors::ParseFloat(err))
-    }
-}
+use crate::{HdWalletLoad, HdWalletView, HdWallets, WalletLoad, WalletView};
 
 impl HdWallets<LocalSigner<SigningKey>, u32> for HDkeys {
     fn get_child_keypair(&self, child: u32) -> Result<LocalSigner<SigningKey>, WalletErrors> {

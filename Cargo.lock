@@ -1866,6 +1866,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "bonanca-evm"
+version = "0.1.0"
+dependencies = [
+ "alloy",
+ "alloy-primitives",
+ "bonanca-keyvault",
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "bonanca-keyvault"
 version = "0.1.0"
 dependencies = [
@@ -1905,6 +1915,10 @@ dependencies = [
  "pyo3",
  "tokio",
 ]
+
+[[package]]
+name = "bonanca-solana"
+version = "0.1.0"
 
 [[package]]
 name = "bonanca-wallets"

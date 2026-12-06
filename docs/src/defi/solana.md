@@ -36,8 +36,8 @@ async fn main() -> Result<()> {
 
     // Token mint addresses
     let sol = "So11111111111111111111111111111111111111112";
-    let usdc = "EPjFWdd5Au17FXxeB6VWyeXKSa3LvwV0LCH7f3uyxVEP";
-    let orca = "orcaEKTdK7LKz57chYcUBK6GDZT5bNvmnucEZDfmWQe";
+    let usdc = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
+    let orca = "orcaEKTdK7LKz57vaAYr9QeNsVEPfiu6QeMU1kektZE";
 
     // Example 1: Get token price in USD
     let sol_price = jupiter.get_token_price(token_mint, 1.0).await?;
@@ -140,8 +140,8 @@ jupiter = bonanca.defi.Jupiter("your_api_key")
 
 # Token mint addresses
 sol = "So11111111111111111111111111111111111111112"
-usdc = "EPjFWdd5Au17FXxeB6VWyeXKSa3LvwV0LCH7f3uyxVEP"
-orca = "orcaEKTdK7LKz57chYcUBK6GDZT5bNvmnucEZDfmWQe"
+usdc = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"
+orca = "orcaEKTdK7LKz57vaAYr9QeNsVEPfiu6QeMU1kektZE"
 
 # Get token price
 sol_price = jupiter.get_token_price(wallet, sol, 1.0)
@@ -292,7 +292,7 @@ async fn main() -> Result<()> {
     }
 
     // Example 5: Find all USDC vaults
-    let usdc_mint = "EPjFWdd5Au17FXxeB6VWyeXKSa3LvwV0LCH7f3uyxVEP";
+    let usdc_mint = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
     let usdc_vaults = kamino.get_token_vaults(usdc_mint).await?;
     println!("USDC vaults available: {}", usdc_vaults.len());
 
@@ -453,18 +453,6 @@ for position in positions {
     println!("Position in {}: {}", vault.state.name, position.total_shares);
 }
 ```
-
-## Token Addresses
-
-Common Solana token addresses:
-
-- **SOL**: So11111111111111111111111111111111111111112
-- **USDC**: EPjFWdd5Au17FXxeB6VWyeXKSa3LvwV0LCH7f3uyxVEP
-- **USDT**: Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenEst
-- **ORCA**: orcaEKTdK7LKz57chYcUBK6GDZT5bNvmnucEZDfmWQe
-- **JUP**: JUPyiwrYJFskidvHPcMj5kLSnsxPJ3Bad7Or7SvxJvP
-- **COPE**: 8HGyAAB1yoM1ttS7pnK6DGPhcF1JSQhQTiNrgQpTsEq
-- **RAY**: 4k3Dyjzvzp8eMZWUXbBCjEvwSkkk59S5iCNLY3QrkX4r
 
 ## Troubleshooting
 

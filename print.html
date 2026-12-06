@@ -1139,8 +1139,8 @@ async fn main() -&gt; Result&lt;()&gt; {
 
     // Token mint addresses
     let sol = "So11111111111111111111111111111111111111112";
-    let usdc = "EPjFWdd5Au17FXxeB6VWyeXKSa3LvwV0LCH7f3uyxVEP";
-    let orca = "orcaEKTdK7LKz57chYcUBK6GDZT5bNvmnucEZDfmWQe";
+    let usdc = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
+    let orca = "orcaEKTdK7LKz57vaAYr9QeNsVEPfiu6QeMU1kektZE";
 
     // Example 1: Get token price in USD
     let sol_price = jupiter.get_token_price(token_mint, 1.0).await?;
@@ -1239,8 +1239,8 @@ jupiter = bonanca.defi.Jupiter("your_api_key")
 
 # Token mint addresses
 sol = "So11111111111111111111111111111111111111112"
-usdc = "EPjFWdd5Au17FXxeB6VWyeXKSa3LvwV0LCH7f3uyxVEP"
-orca = "orcaEKTdK7LKz57chYcUBK6GDZT5bNvmnucEZDfmWQe"
+usdc = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"
+orca = "orcaEKTdK7LKz57vaAYr9QeNsVEPfiu6QeMU1kektZE"
 
 # Get token price
 sol_price = jupiter.get_token_price(wallet, sol, 1.0)
@@ -1380,7 +1380,7 @@ async fn main() -&gt; Result&lt;()&gt; {
     }
 
     // Example 5: Find all USDC vaults
-    let usdc_mint = "EPjFWdd5Au17FXxeB6VWyeXKSa3LvwV0LCH7f3uyxVEP";
+    let usdc_mint = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
     let usdc_vaults = kamino.get_token_vaults(usdc_mint).await?;
     println!("USDC vaults available: {}", usdc_vaults.len());
 
@@ -1547,17 +1547,6 @@ for position in positions {
     let vault = kamino.get_vault_data_by_id(&amp;position.vault_address).await?;
     println!("Position in {}: {}", vault.state.name, position.total_shares);
 }</code></pre>
-<h2 id="token-addresses"><a class="header" href="#token-addresses">Token Addresses</a></h2>
-<p>Common Solana token addresses:</p>
-<ul>
-<li><strong>SOL</strong>: So11111111111111111111111111111111111111112</li>
-<li><strong>USDC</strong>: EPjFWdd5Au17FXxeB6VWyeXKSa3LvwV0LCH7f3uyxVEP</li>
-<li><strong>USDT</strong>: Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenEst</li>
-<li><strong>ORCA</strong>: orcaEKTdK7LKz57chYcUBK6GDZT5bNvmnucEZDfmWQe</li>
-<li><strong>JUP</strong>: JUPyiwrYJFskidvHPcMj5kLSnsxPJ3Bad7Or7SvxJvP</li>
-<li><strong>COPE</strong>: 8HGyAAB1yoM1ttS7pnK6DGPhcF1JSQhQTiNrgQpTsEq</li>
-<li><strong>RAY</strong>: 4k3Dyjzvzp8eMZWUXbBCjEvwSkkk59S5iCNLY3QrkX4r</li>
-</ul>
 <h2 id="troubleshooting"><a class="header" href="#troubleshooting">Troubleshooting</a></h2>
 <h3 id="swap-failures"><a class="header" href="#swap-failures">Swap Failures</a></h3>
 <ul>

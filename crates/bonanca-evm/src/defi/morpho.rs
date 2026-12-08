@@ -8,14 +8,14 @@ use alloy::{
     rpc::types::TransactionReceipt,
     sol,
 };
-use anyhow::Result;
-use bonanca_wallets::wallets::evm::EvmWallet;
+
+use crate::{errors::EvmErrors, wallet::EvmWallet};
 
 sol! {
     #[allow(missing_docs)]
     #[sol(rpc)]
     VaultV1,
-    "src/evm/ABI/morpho_vault_v1.json"
+    "src/ABI/morpho_vault_v1.json"
 }
 
 use VaultV1::VaultV1Instance;
@@ -28,7 +28,7 @@ pub struct MorphoVaultV1<'a> {
 
 impl<'a> MorphoVaultV1<'a> {
     /// Creates a new [`MorphoVaultV1`] client.
-    pub fn new(vault: &str, wallet: &'a EvmWallet) -> Result<Self> {
+    pub fn new(vault: &str, wallet: &'a EvmWallet) -> Result<Self, EvmErrors> {
         let vault = Address::from_str(vault)?;
         let vault = VaultV1::new(vault, &wallet.client);
 
@@ -42,7 +42,7 @@ impl<'a> MorphoVaultV1<'a> {
     /// # Errors
     ///
     /// Returns an error if the amount cannot be parsed or if the transaction fails.
-    pub async fn supply(&self, amount: f64) -> Result<TransactionReceipt> {
+    pub async fn supply(&self, amount: f64) -> Result<TransactionReceipt, EvmErrors> {
         let token = self.vault.asset().call().await?;
         let amnt = self.wallet.parse_token(amount, &token.to_string()).await?;
 
@@ -56,7 +56,7 @@ impl<'a> MorphoVaultV1<'a> {
     /// # Errors
     ///
     /// Returns an error if the amount cannot be parsed or if the transaction fails.
-    pub async fn withdraw(&self, amount: f64) -> Result<TransactionReceipt> {
+    pub async fn withdraw(&self, amount: f64) -> Result<TransactionReceipt, EvmErrors> {
         let token = self.vault.asset().call().await?;
         let amnt = self.wallet.parse_token(amount, &token.to_string()).await?;
 
@@ -76,7 +76,7 @@ impl<'a> MorphoVaultV1<'a> {
     /// # Errors
     ///
     /// Returns an error if the contract call fails.
-    pub async fn decimals_offset(&self) -> Result<u8> {
+    pub async fn decimals_offset(&self) -> Result<u8, EvmErrors> {
         Ok(self.vault.DECIMALS_OFFSET().call().await?)
     }
 
@@ -85,7 +85,7 @@ impl<'a> MorphoVaultV1<'a> {
     /// # Errors
     ///
     /// Returns an error if the contract call fails.
-    pub async fn domain_separator(&self) -> Result<B256> {
+    pub async fn domain_separator(&self) -> Result<B256, EvmErrors> {
         Ok(self.vault.DOMAIN_SEPARATOR().call().await?)
     }
 
@@ -94,7 +94,7 @@ impl<'a> MorphoVaultV1<'a> {
     /// # Errors
     ///
     /// Returns an error if the contract call fails.
-    pub async fn morpho(&self) -> Result<Address> {
+    pub async fn morpho(&self) -> Result<Address, EvmErrors> {
         Ok(self.vault.MORPHO().call().await?)
     }
 
@@ -103,7 +103,7 @@ impl<'a> MorphoVaultV1<'a> {
     /// # Errors
     ///
     /// Returns an error if the contract call fails.
-    pub async fn allowance(&self, owner: Address, spender: Address) -> Result<U256> {
+    pub async fn allowance(&self, owner: Address, spender: Address) -> Result<U256, EvmErrors> {
         Ok(self.vault.allowance(owner, spender).call().await?)
     }
 
@@ -112,7 +112,7 @@ impl<'a> MorphoVaultV1<'a> {
     /// # Errors
     ///
     /// Returns an error if the contract call fails.
-    pub async fn asset(&self) -> Result<Address> {
+    pub async fn asset(&self) -> Result<Address, EvmErrors> {
         Ok(self.vault.asset().call().await?)
     }
 
@@ -121,7 +121,7 @@ impl<'a> MorphoVaultV1<'a> {
     /// # Errors
     ///
     /// Returns an error if the contract call fails.
-    pub async fn balance_of(&self, account: Address) -> Result<U256> {
+    pub async fn balance_of(&self, account: Address) -> Result<U256, EvmErrors> {
         Ok(self.vault.balanceOf(account).call().await?)
     }
 
@@ -130,7 +130,7 @@ impl<'a> MorphoVaultV1<'a> {
     /// # Errors
     ///
     /// Returns an error if the contract call fails.
-    pub async fn config(&self, id: B256) -> Result<VaultV1::configReturn> {
+    pub async fn config(&self, id: B256) -> Result<VaultV1::configReturn, EvmErrors> {
         Ok(self.vault.config(id).call().await?)
     }
 
@@ -139,7 +139,7 @@ impl<'a> MorphoVaultV1<'a> {
     /// # Errors
     ///
     /// Returns an error if the contract call fails.
-    pub async fn convert_to_assets(&self, shares: U256) -> Result<U256> {
+    pub async fn convert_to_assets(&self, shares: U256) -> Result<U256, EvmErrors> {
         Ok(self.vault.convertToAssets(shares).call().await?)
     }
 
@@ -148,7 +148,7 @@ impl<'a> MorphoVaultV1<'a> {
     /// # Errors
     ///
     /// Returns an error if the contract call fails.
-    pub async fn convert_to_shares(&self, assets: U256) -> Result<U256> {
+    pub async fn convert_to_shares(&self, assets: U256) -> Result<U256, EvmErrors> {
         Ok(self.vault.convertToShares(assets).call().await?)
     }
 
@@ -157,7 +157,7 @@ impl<'a> MorphoVaultV1<'a> {
     /// # Errors
     ///
     /// Returns an error if the contract call fails.
-    pub async fn curator(&self) -> Result<Address> {
+    pub async fn curator(&self) -> Result<Address, EvmErrors> {
         Ok(self.vault.curator().call().await?)
     }
 
@@ -166,7 +166,7 @@ impl<'a> MorphoVaultV1<'a> {
     /// # Errors
     ///
     /// Returns an error if the contract call fails.
-    pub async fn decimals(&self) -> Result<u8> {
+    pub async fn decimals(&self) -> Result<u8, EvmErrors> {
         Ok(self.vault.decimals().call().await?)
     }
 
@@ -175,7 +175,7 @@ impl<'a> MorphoVaultV1<'a> {
     /// # Errors
     ///
     /// Returns an error if the contract call fails.
-    pub async fn eip712_domain(&self) -> Result<VaultV1::eip712DomainReturn> {
+    pub async fn eip712_domain(&self) -> Result<VaultV1::eip712DomainReturn, EvmErrors> {
         Ok(self.vault.eip712Domain().call().await?)
     }
 
@@ -184,7 +184,7 @@ impl<'a> MorphoVaultV1<'a> {
     /// # Errors
     ///
     /// Returns an error if the contract call fails.
-    pub async fn fee(&self) -> Result<U96> {
+    pub async fn fee(&self) -> Result<U96, EvmErrors> {
         Ok(self.vault.fee().call().await?)
     }
 
@@ -193,7 +193,7 @@ impl<'a> MorphoVaultV1<'a> {
     /// # Errors
     ///
     /// Returns an error if the contract call fails.
-    pub async fn fee_recipient(&self) -> Result<Address> {
+    pub async fn fee_recipient(&self) -> Result<Address, EvmErrors> {
         Ok(self.vault.feeRecipient().call().await?)
     }
 
@@ -202,7 +202,7 @@ impl<'a> MorphoVaultV1<'a> {
     /// # Errors
     ///
     /// Returns an error if the contract call fails.
-    pub async fn guardian(&self) -> Result<Address> {
+    pub async fn guardian(&self) -> Result<Address, EvmErrors> {
         Ok(self.vault.guardian().call().await?)
     }
 
@@ -211,7 +211,7 @@ impl<'a> MorphoVaultV1<'a> {
     /// # Errors
     ///
     /// Returns an error if the contract call fails.
-    pub async fn is_allocator(&self, address: Address) -> Result<bool> {
+    pub async fn is_allocator(&self, address: Address) -> Result<bool, EvmErrors> {
         Ok(self.vault.isAllocator(address).call().await?)
     }
 
@@ -220,7 +220,7 @@ impl<'a> MorphoVaultV1<'a> {
     /// # Errors
     ///
     /// Returns an error if the contract call fails.
-    pub async fn last_total_assets(&self) -> Result<U256> {
+    pub async fn last_total_assets(&self) -> Result<U256, EvmErrors> {
         Ok(self.vault.lastTotalAssets().call().await?)
     }
 
@@ -229,7 +229,7 @@ impl<'a> MorphoVaultV1<'a> {
     /// # Errors
     ///
     /// Returns an error if the contract call fails.
-    pub async fn lost_assets(&self) -> Result<U256> {
+    pub async fn lost_assets(&self) -> Result<U256, EvmErrors> {
         Ok(self.vault.lostAssets().call().await?)
     }
 
@@ -238,7 +238,7 @@ impl<'a> MorphoVaultV1<'a> {
     /// # Errors
     ///
     /// Returns an error if the contract call fails.
-    pub async fn max_deposit(&self, address: Address) -> Result<U256> {
+    pub async fn max_deposit(&self, address: Address) -> Result<U256, EvmErrors> {
         Ok(self.vault.maxDeposit(address).call().await?)
     }
 
@@ -247,7 +247,7 @@ impl<'a> MorphoVaultV1<'a> {
     /// # Errors
     ///
     /// Returns an error if the contract call fails.
-    pub async fn max_mint(&self, address: Address) -> Result<U256> {
+    pub async fn max_mint(&self, address: Address) -> Result<U256, EvmErrors> {
         Ok(self.vault.maxMint(address).call().await?)
     }
 
@@ -256,7 +256,7 @@ impl<'a> MorphoVaultV1<'a> {
     /// # Errors
     ///
     /// Returns an error if the contract call fails.
-    pub async fn max_redeem(&self, owner: Address) -> Result<U256> {
+    pub async fn max_redeem(&self, owner: Address) -> Result<U256, EvmErrors> {
         Ok(self.vault.maxRedeem(owner).call().await?)
     }
 
@@ -265,7 +265,7 @@ impl<'a> MorphoVaultV1<'a> {
     /// # Errors
     ///
     /// Returns an error if the contract call fails.
-    pub async fn max_withdraw(&self, owner: Address) -> Result<U256> {
+    pub async fn max_withdraw(&self, owner: Address) -> Result<U256, EvmErrors> {
         Ok(self.vault.maxWithdraw(owner).call().await?)
     }
 
@@ -274,7 +274,7 @@ impl<'a> MorphoVaultV1<'a> {
     /// # Errors
     ///
     /// Returns an error if the contract call fails.
-    pub async fn name(&self) -> Result<String> {
+    pub async fn name(&self) -> Result<String, EvmErrors> {
         Ok(self.vault.name().call().await?)
     }
 
@@ -283,7 +283,7 @@ impl<'a> MorphoVaultV1<'a> {
     /// # Errors
     ///
     /// Returns an error if the contract call fails.
-    pub async fn nonces(&self, owner: Address) -> Result<U256> {
+    pub async fn nonces(&self, owner: Address) -> Result<U256, EvmErrors> {
         Ok(self.vault.nonces(owner).call().await?)
     }
 
@@ -292,7 +292,7 @@ impl<'a> MorphoVaultV1<'a> {
     /// # Errors
     ///
     /// Returns an error if the contract call fails.
-    pub async fn owner(&self) -> Result<Address> {
+    pub async fn owner(&self) -> Result<Address, EvmErrors> {
         Ok(self.vault.owner().call().await?)
     }
 
@@ -301,7 +301,7 @@ impl<'a> MorphoVaultV1<'a> {
     /// # Errors
     ///
     /// Returns an error if the contract call fails.
-    pub async fn pending_cap(&self, id: B256) -> Result<VaultV1::pendingCapReturn> {
+    pub async fn pending_cap(&self, id: B256) -> Result<VaultV1::pendingCapReturn, EvmErrors> {
         Ok(self.vault.pendingCap(id).call().await?)
     }
 
@@ -310,7 +310,7 @@ impl<'a> MorphoVaultV1<'a> {
     /// # Errors
     ///
     /// Returns an error if the contract call fails.
-    pub async fn pending_guardian(&self) -> Result<VaultV1::pendingGuardianReturn> {
+    pub async fn pending_guardian(&self) -> Result<VaultV1::pendingGuardianReturn, EvmErrors> {
         Ok(self.vault.pendingGuardian().call().await?)
     }
 
@@ -319,7 +319,7 @@ impl<'a> MorphoVaultV1<'a> {
     /// # Errors
     ///
     /// Returns an error if the contract call fails.
-    pub async fn pending_owner(&self) -> Result<Address> {
+    pub async fn pending_owner(&self) -> Result<Address, EvmErrors> {
         Ok(self.vault.pendingOwner().call().await?)
     }
 
@@ -328,7 +328,7 @@ impl<'a> MorphoVaultV1<'a> {
     /// # Errors
     ///
     /// Returns an error if the contract call fails.
-    pub async fn pending_timelock(&self) -> Result<VaultV1::pendingTimelockReturn> {
+    pub async fn pending_timelock(&self) -> Result<VaultV1::pendingTimelockReturn, EvmErrors> {
         Ok(self.vault.pendingTimelock().call().await?)
     }
 
@@ -337,7 +337,7 @@ impl<'a> MorphoVaultV1<'a> {
     /// # Errors
     ///
     /// Returns an error if the contract call fails.
-    pub async fn preview_deposit(&self, assets: U256) -> Result<U256> {
+    pub async fn preview_deposit(&self, assets: U256) -> Result<U256, EvmErrors> {
         Ok(self.vault.previewDeposit(assets).call().await?)
     }
 
@@ -346,7 +346,7 @@ impl<'a> MorphoVaultV1<'a> {
     /// # Errors
     ///
     /// Returns an error if the contract call fails.
-    pub async fn preview_mint(&self, shares: U256) -> Result<U256> {
+    pub async fn preview_mint(&self, shares: U256) -> Result<U256, EvmErrors> {
         Ok(self.vault.previewMint(shares).call().await?)
     }
 
@@ -355,7 +355,7 @@ impl<'a> MorphoVaultV1<'a> {
     /// # Errors
     ///
     /// Returns an error if the contract call fails.
-    pub async fn preview_redeem(&self, shares: U256) -> Result<U256> {
+    pub async fn preview_redeem(&self, shares: U256) -> Result<U256, EvmErrors> {
         Ok(self.vault.previewRedeem(shares).call().await?)
     }
 
@@ -364,7 +364,7 @@ impl<'a> MorphoVaultV1<'a> {
     /// # Errors
     ///
     /// Returns an error if the contract call fails.
-    pub async fn preview_withdraw(&self, assets: U256) -> Result<U256> {
+    pub async fn preview_withdraw(&self, assets: U256) -> Result<U256, EvmErrors> {
         Ok(self.vault.previewWithdraw(assets).call().await?)
     }
 
@@ -373,7 +373,7 @@ impl<'a> MorphoVaultV1<'a> {
     /// # Errors
     ///
     /// Returns an error if the contract call fails.
-    pub async fn skim_recipient(&self) -> Result<Address> {
+    pub async fn skim_recipient(&self) -> Result<Address, EvmErrors> {
         Ok(self.vault.skimRecipient().call().await?)
     }
 
@@ -382,7 +382,7 @@ impl<'a> MorphoVaultV1<'a> {
     /// # Errors
     ///
     /// Returns an error if the contract call fails.
-    pub async fn supply_queue(&self, index: U256) -> Result<B256> {
+    pub async fn supply_queue(&self, index: U256) -> Result<B256, EvmErrors> {
         Ok(self.vault.supplyQueue(index).call().await?)
     }
 
@@ -391,7 +391,7 @@ impl<'a> MorphoVaultV1<'a> {
     /// # Errors
     ///
     /// Returns an error if the contract call fails.
-    pub async fn supply_queue_length(&self) -> Result<U256> {
+    pub async fn supply_queue_length(&self) -> Result<U256, EvmErrors> {
         Ok(self.vault.supplyQueueLength().call().await?)
     }
 
@@ -400,7 +400,7 @@ impl<'a> MorphoVaultV1<'a> {
     /// # Errors
     ///
     /// Returns an error if the contract call fails.
-    pub async fn symbol(&self) -> Result<String> {
+    pub async fn symbol(&self) -> Result<String, EvmErrors> {
         Ok(self.vault.symbol().call().await?)
     }
 
@@ -409,7 +409,7 @@ impl<'a> MorphoVaultV1<'a> {
     /// # Errors
     ///
     /// Returns an error if the contract call fails.
-    pub async fn timelock(&self) -> Result<U256> {
+    pub async fn timelock(&self) -> Result<U256, EvmErrors> {
         Ok(self.vault.timelock().call().await?)
     }
 
@@ -418,7 +418,7 @@ impl<'a> MorphoVaultV1<'a> {
     /// # Errors
     ///
     /// Returns an error if the contract call fails.
-    pub async fn total_assets(&self) -> Result<U256> {
+    pub async fn total_assets(&self) -> Result<U256, EvmErrors> {
         Ok(self.vault.totalAssets().call().await?)
     }
 
@@ -427,7 +427,7 @@ impl<'a> MorphoVaultV1<'a> {
     /// # Errors
     ///
     /// Returns an error if the contract call fails.
-    pub async fn total_supply(&self) -> Result<U256> {
+    pub async fn total_supply(&self) -> Result<U256, EvmErrors> {
         Ok(self.vault.totalSupply().call().await?)
     }
 
@@ -436,7 +436,7 @@ impl<'a> MorphoVaultV1<'a> {
     /// # Errors
     ///
     /// Returns an error if the contract call fails.
-    pub async fn withdraw_queue(&self, index: U256) -> Result<B256> {
+    pub async fn withdraw_queue(&self, index: U256) -> Result<B256, EvmErrors> {
         Ok(self.vault.withdrawQueue(index).call().await?)
     }
 
@@ -445,7 +445,7 @@ impl<'a> MorphoVaultV1<'a> {
     /// # Errors
     ///
     /// Returns an error if the contract call fails.
-    pub async fn withdraw_queue_length(&self) -> Result<U256> {
+    pub async fn withdraw_queue_length(&self) -> Result<U256, EvmErrors> {
         Ok(self.vault.withdrawQueueLength().call().await?)
     }
 
@@ -457,7 +457,7 @@ impl<'a> MorphoVaultV1<'a> {
     pub async fn accept_cap(
         &self,
         market_params: VaultV1::MarketParams,
-    ) -> Result<TransactionReceipt> {
+    ) -> Result<TransactionReceipt, EvmErrors> {
         let sig = self.vault.acceptCap(market_params).send().await?.get_receipt().await?;
 
         Ok(sig)
@@ -468,7 +468,7 @@ impl<'a> MorphoVaultV1<'a> {
     /// # Errors
     ///
     /// Returns an error if the transaction fails.
-    pub async fn accept_guardian(&self) -> Result<TransactionReceipt> {
+    pub async fn accept_guardian(&self) -> Result<TransactionReceipt, EvmErrors> {
         let sig = self.vault.acceptGuardian().send().await?.get_receipt().await?;
 
         Ok(sig)
@@ -479,7 +479,7 @@ impl<'a> MorphoVaultV1<'a> {
     /// # Errors
     ///
     /// Returns an error if the transaction fails.
-    pub async fn accept_ownership(&self) -> Result<TransactionReceipt> {
+    pub async fn accept_ownership(&self) -> Result<TransactionReceipt, EvmErrors> {
         let sig = self.vault.acceptOwnership().send().await?.get_receipt().await?;
 
         Ok(sig)
@@ -490,7 +490,7 @@ impl<'a> MorphoVaultV1<'a> {
     /// # Errors
     ///
     /// Returns an error if the transaction fails.
-    pub async fn accept_timelock(&self) -> Result<TransactionReceipt> {
+    pub async fn accept_timelock(&self) -> Result<TransactionReceipt, EvmErrors> {
         let sig = self.vault.acceptTimelock().send().await?.get_receipt().await?;
 
         Ok(sig)
@@ -501,7 +501,11 @@ impl<'a> MorphoVaultV1<'a> {
     /// # Errors
     ///
     /// Returns an error if the transaction fails.
-    pub async fn approve(&self, spender: Address, value: U256) -> Result<TransactionReceipt> {
+    pub async fn approve(
+        &self,
+        spender: Address,
+        value: U256,
+    ) -> Result<TransactionReceipt, EvmErrors> {
         let sig = self.vault.approve(spender, value).send().await?.get_receipt().await?;
 
         Ok(sig)
@@ -514,7 +518,11 @@ impl<'a> MorphoVaultV1<'a> {
     /// # Errors
     ///
     /// Returns an error if the transaction fails.
-    pub async fn deposit(&self, assets: U256, receiver: Address) -> Result<TransactionReceipt> {
+    pub async fn deposit(
+        &self,
+        assets: U256,
+        receiver: Address,
+    ) -> Result<TransactionReceipt, EvmErrors> {
         let sig = self.vault.deposit(assets, receiver).send().await?.get_receipt().await?;
 
         Ok(sig)
@@ -525,7 +533,11 @@ impl<'a> MorphoVaultV1<'a> {
     /// # Errors
     ///
     /// Returns an error if the transaction fails.
-    pub async fn mint(&self, shares: U256, receiver: Address) -> Result<TransactionReceipt> {
+    pub async fn mint(
+        &self,
+        shares: U256,
+        receiver: Address,
+    ) -> Result<TransactionReceipt, EvmErrors> {
         let sig = self.vault.mint(shares, receiver).send().await?.get_receipt().await?;
 
         Ok(sig)
@@ -536,7 +548,7 @@ impl<'a> MorphoVaultV1<'a> {
     /// # Errors
     ///
     /// Returns an error if the transaction fails.
-    pub async fn multicall(&self, data: Vec<Bytes>) -> Result<TransactionReceipt> {
+    pub async fn multicall(&self, data: Vec<Bytes>) -> Result<TransactionReceipt, EvmErrors> {
         let sig = self.vault.multicall(data).send().await?.get_receipt().await?;
 
         Ok(sig)
@@ -557,7 +569,7 @@ impl<'a> MorphoVaultV1<'a> {
         permit_v: u8,
         permit_r: B256,
         permit_s: B256,
-    ) -> Result<TransactionReceipt> {
+    ) -> Result<TransactionReceipt, EvmErrors> {
         let sig = self
             .vault
             .permit(owner, spender, value, deadline, permit_v, permit_r, permit_s)
@@ -577,7 +589,7 @@ impl<'a> MorphoVaultV1<'a> {
     pub async fn reallocate(
         &self,
         allocations: Vec<VaultV1::MarketAllocation>,
-    ) -> Result<TransactionReceipt> {
+    ) -> Result<TransactionReceipt, EvmErrors> {
         let sig = self.vault.reallocate(allocations).send().await?.get_receipt().await?;
 
         Ok(sig)
@@ -593,7 +605,7 @@ impl<'a> MorphoVaultV1<'a> {
         shares: U256,
         receiver: Address,
         owner: Address,
-    ) -> Result<TransactionReceipt> {
+    ) -> Result<TransactionReceipt, EvmErrors> {
         let sig = self.vault.redeem(shares, receiver, owner).send().await?.get_receipt().await?;
 
         Ok(sig)
@@ -604,7 +616,7 @@ impl<'a> MorphoVaultV1<'a> {
     /// # Errors
     ///
     /// Returns an error if the transaction fails.
-    pub async fn renounce_ownership(&self) -> Result<TransactionReceipt> {
+    pub async fn renounce_ownership(&self) -> Result<TransactionReceipt, EvmErrors> {
         let sig = self.vault.renounceOwnership().send().await?.get_receipt().await?;
 
         Ok(sig)
@@ -615,7 +627,7 @@ impl<'a> MorphoVaultV1<'a> {
     /// # Errors
     ///
     /// Returns an error if the transaction fails.
-    pub async fn revoke_pending_cap(&self, id: B256) -> Result<TransactionReceipt> {
+    pub async fn revoke_pending_cap(&self, id: B256) -> Result<TransactionReceipt, EvmErrors> {
         let sig = self.vault.revokePendingCap(id).send().await?.get_receipt().await?;
 
         Ok(sig)
@@ -626,7 +638,7 @@ impl<'a> MorphoVaultV1<'a> {
     /// # Errors
     ///
     /// Returns an error if the transaction fails.
-    pub async fn revoke_pending_guardian(&self) -> Result<TransactionReceipt> {
+    pub async fn revoke_pending_guardian(&self) -> Result<TransactionReceipt, EvmErrors> {
         let sig = self.vault.revokePendingGuardian().send().await?.get_receipt().await?;
 
         Ok(sig)
@@ -637,7 +649,10 @@ impl<'a> MorphoVaultV1<'a> {
     /// # Errors
     ///
     /// Returns an error if the transaction fails.
-    pub async fn revoke_pending_market_removal(&self, id: B256) -> Result<TransactionReceipt> {
+    pub async fn revoke_pending_market_removal(
+        &self,
+        id: B256,
+    ) -> Result<TransactionReceipt, EvmErrors> {
         let sig = self.vault.revokePendingMarketRemoval(id).send().await?.get_receipt().await?;
 
         Ok(sig)
@@ -648,7 +663,7 @@ impl<'a> MorphoVaultV1<'a> {
     /// # Errors
     ///
     /// Returns an error if the transaction fails.
-    pub async fn revoke_pending_timelock(&self) -> Result<TransactionReceipt> {
+    pub async fn revoke_pending_timelock(&self) -> Result<TransactionReceipt, EvmErrors> {
         let sig = self.vault.revokePendingTimelock().send().await?.get_receipt().await?;
 
         Ok(sig)
@@ -659,7 +674,7 @@ impl<'a> MorphoVaultV1<'a> {
     /// # Errors
     ///
     /// Returns an error if the transaction fails.
-    pub async fn set_curator(&self, new_curator: Address) -> Result<TransactionReceipt> {
+    pub async fn set_curator(&self, new_curator: Address) -> Result<TransactionReceipt, EvmErrors> {
         let sig = self.vault.setCurator(new_curator).send().await?.get_receipt().await?;
 
         Ok(sig)
@@ -670,7 +685,7 @@ impl<'a> MorphoVaultV1<'a> {
     /// # Errors
     ///
     /// Returns an error if the transaction fails.
-    pub async fn set_fee(&self, new_fee: U256) -> Result<TransactionReceipt> {
+    pub async fn set_fee(&self, new_fee: U256) -> Result<TransactionReceipt, EvmErrors> {
         let sig = self.vault.setFee(new_fee).send().await?.get_receipt().await?;
 
         Ok(sig)
@@ -684,7 +699,7 @@ impl<'a> MorphoVaultV1<'a> {
     pub async fn set_fee_recipient(
         &self,
         new_fee_recipient: Address,
-    ) -> Result<TransactionReceipt> {
+    ) -> Result<TransactionReceipt, EvmErrors> {
         let sig = self.vault.setFeeRecipient(new_fee_recipient).send().await?.get_receipt().await?;
 
         Ok(sig)
@@ -699,7 +714,7 @@ impl<'a> MorphoVaultV1<'a> {
         &self,
         new_allocator: Address,
         new_is_allocator: bool,
-    ) -> Result<TransactionReceipt> {
+    ) -> Result<TransactionReceipt, EvmErrors> {
         let sig = self
             .vault
             .setIsAllocator(new_allocator, new_is_allocator)
@@ -716,7 +731,7 @@ impl<'a> MorphoVaultV1<'a> {
     /// # Errors
     ///
     /// Returns an error if the transaction fails.
-    pub async fn set_name(&self, new_name: String) -> Result<TransactionReceipt> {
+    pub async fn set_name(&self, new_name: String) -> Result<TransactionReceipt, EvmErrors> {
         let sig = self.vault.setName(new_name).send().await?.get_receipt().await?;
 
         Ok(sig)
@@ -730,7 +745,7 @@ impl<'a> MorphoVaultV1<'a> {
     pub async fn set_skim_recipient(
         &self,
         new_skim_recipient: Address,
-    ) -> Result<TransactionReceipt> {
+    ) -> Result<TransactionReceipt, EvmErrors> {
         let sig =
             self.vault.setSkimRecipient(new_skim_recipient).send().await?.get_receipt().await?;
 
@@ -745,7 +760,7 @@ impl<'a> MorphoVaultV1<'a> {
     pub async fn set_supply_queue(
         &self,
         new_supply_queue: Vec<B256>,
-    ) -> Result<TransactionReceipt> {
+    ) -> Result<TransactionReceipt, EvmErrors> {
         let sig = self.vault.setSupplyQueue(new_supply_queue).send().await?.get_receipt().await?;
 
         Ok(sig)
@@ -756,7 +771,7 @@ impl<'a> MorphoVaultV1<'a> {
     /// # Errors
     ///
     /// Returns an error if the transaction fails.
-    pub async fn set_symbol(&self, new_symbol: String) -> Result<TransactionReceipt> {
+    pub async fn set_symbol(&self, new_symbol: String) -> Result<TransactionReceipt, EvmErrors> {
         let sig = self.vault.setSymbol(new_symbol).send().await?.get_receipt().await?;
 
         Ok(sig)
@@ -767,7 +782,7 @@ impl<'a> MorphoVaultV1<'a> {
     /// # Errors
     ///
     /// Returns an error if the transaction fails.
-    pub async fn skim(&self, token: Address) -> Result<TransactionReceipt> {
+    pub async fn skim(&self, token: Address) -> Result<TransactionReceipt, EvmErrors> {
         let sig = self.vault.skim(token).send().await?.get_receipt().await?;
 
         Ok(sig)
@@ -782,7 +797,7 @@ impl<'a> MorphoVaultV1<'a> {
         &self,
         market_params: VaultV1::MarketParams,
         new_supply_cap: U256,
-    ) -> Result<TransactionReceipt> {
+    ) -> Result<TransactionReceipt, EvmErrors> {
         let sig =
             self.vault.submitCap(market_params, new_supply_cap).send().await?.get_receipt().await?;
 
@@ -794,7 +809,10 @@ impl<'a> MorphoVaultV1<'a> {
     /// # Errors
     ///
     /// Returns an error if the transaction fails.
-    pub async fn submit_guardian(&self, new_guardian: Address) -> Result<TransactionReceipt> {
+    pub async fn submit_guardian(
+        &self,
+        new_guardian: Address,
+    ) -> Result<TransactionReceipt, EvmErrors> {
         let sig = self.vault.submitGuardian(new_guardian).send().await?.get_receipt().await?;
 
         Ok(sig)
@@ -808,7 +826,7 @@ impl<'a> MorphoVaultV1<'a> {
     pub async fn submit_market_removal(
         &self,
         market_params: VaultV1::MarketParams,
-    ) -> Result<TransactionReceipt> {
+    ) -> Result<TransactionReceipt, EvmErrors> {
         let sig = self.vault.submitMarketRemoval(market_params).send().await?.get_receipt().await?;
 
         Ok(sig)
@@ -819,7 +837,10 @@ impl<'a> MorphoVaultV1<'a> {
     /// # Errors
     ///
     /// Returns an error if the transaction fails.
-    pub async fn submit_timelock(&self, new_timelock: U256) -> Result<TransactionReceipt> {
+    pub async fn submit_timelock(
+        &self,
+        new_timelock: U256,
+    ) -> Result<TransactionReceipt, EvmErrors> {
         let sig = self.vault.submitTimelock(new_timelock).send().await?.get_receipt().await?;
 
         Ok(sig)
@@ -830,7 +851,11 @@ impl<'a> MorphoVaultV1<'a> {
     /// # Errors
     ///
     /// Returns an error if the transaction fails.
-    pub async fn transfer(&self, to: Address, value: U256) -> Result<TransactionReceipt> {
+    pub async fn transfer(
+        &self,
+        to: Address,
+        value: U256,
+    ) -> Result<TransactionReceipt, EvmErrors> {
         let sig = self.vault.transfer(to, value).send().await?.get_receipt().await?;
 
         Ok(sig)
@@ -846,7 +871,7 @@ impl<'a> MorphoVaultV1<'a> {
         from: Address,
         to: Address,
         value: U256,
-    ) -> Result<TransactionReceipt> {
+    ) -> Result<TransactionReceipt, EvmErrors> {
         let sig = self.vault.transferFrom(from, to, value).send().await?.get_receipt().await?;
 
         Ok(sig)
@@ -857,7 +882,10 @@ impl<'a> MorphoVaultV1<'a> {
     /// # Errors
     ///
     /// Returns an error if the transaction fails.
-    pub async fn transfer_ownership(&self, new_owner: Address) -> Result<TransactionReceipt> {
+    pub async fn transfer_ownership(
+        &self,
+        new_owner: Address,
+    ) -> Result<TransactionReceipt, EvmErrors> {
         let sig = self.vault.transferOwnership(new_owner).send().await?.get_receipt().await?;
 
         Ok(sig)
@@ -868,7 +896,10 @@ impl<'a> MorphoVaultV1<'a> {
     /// # Errors
     ///
     /// Returns an error if the transaction fails.
-    pub async fn update_withdraw_queue(&self, indexes: Vec<U256>) -> Result<TransactionReceipt> {
+    pub async fn update_withdraw_queue(
+        &self,
+        indexes: Vec<U256>,
+    ) -> Result<TransactionReceipt, EvmErrors> {
         let sig = self.vault.updateWithdrawQueue(indexes).send().await?.get_receipt().await?;
 
         Ok(sig)

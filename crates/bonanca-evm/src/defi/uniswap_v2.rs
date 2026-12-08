@@ -8,21 +8,21 @@ use alloy::{
     rpc::types::TransactionReceipt,
     sol,
 };
-use anyhow::Result;
-use bonanca_wallets::wallets::evm::EvmWallet;
+
+use crate::{errors::EvmErrors, wallet::EvmWallet};
 
 sol! {
     #[allow(missing_docs)]
     #[sol(rpc)]
     UniswapV2Factory,
-    "src/evm/ABI/uniswap/factory_v2.json"
+    "src/ABI/uniswap/factory_v2.json"
 }
 
 sol! {
     #[allow(missing_docs)]
     #[sol(rpc)]
     UniswapV2Router02,
-    "src/evm/ABI/uniswap/router_v2.json"
+    "src/ABI/uniswap/router_v2.json"
 }
 
 use UniswapV2Factory::UniswapV2FactoryInstance;
@@ -41,7 +41,7 @@ impl<'a> UniswapV2<'a> {
     /// # Errors
     ///
     /// Returns an error if `factory` or `router` is not a valid address.
-    pub fn new(factory: &str, router: &str, wallet: &'a EvmWallet) -> Result<Self> {
+    pub fn new(factory: &str, router: &str, wallet: &'a EvmWallet) -> Result<Self, EvmErrors> {
         let factory = UniswapV2Factory::new(Address::from_str(factory)?, &wallet.client);
         let router = UniswapV2Router02::new(Address::from_str(router)?, &wallet.client);
 
@@ -55,7 +55,7 @@ impl<'a> UniswapV2<'a> {
     /// # Errors
     ///
     /// Returns an error if the contract call fails.
-    pub async fn get_pair(&self, token_a: Address, token_b: Address) -> Result<Address> {
+    pub async fn get_pair(&self, token_a: Address, token_b: Address) -> Result<Address, EvmErrors> {
         let pair = self.factory.getPair(token_a, token_b).call().await?;
 
         Ok(pair)
@@ -66,7 +66,7 @@ impl<'a> UniswapV2<'a> {
     /// # Errors
     ///
     /// Returns an error if the contract call fails.
-    pub async fn all_pairs(&self, index: U256) -> Result<Address> {
+    pub async fn all_pairs(&self, index: U256) -> Result<Address, EvmErrors> {
         let pair = self.factory.allPairs(index).call().await?;
 
         Ok(pair)
@@ -77,7 +77,7 @@ impl<'a> UniswapV2<'a> {
     /// # Errors
     ///
     /// Returns an error if the contract call fails.
-    pub async fn all_pairs_length(&self) -> Result<U256> {
+    pub async fn all_pairs_length(&self) -> Result<U256, EvmErrors> {
         let length = self.factory.allPairsLength().call().await?;
 
         Ok(length)
@@ -92,7 +92,7 @@ impl<'a> UniswapV2<'a> {
         &self,
         token_a: Address,
         token_b: Address,
-    ) -> Result<TransactionReceipt> {
+    ) -> Result<TransactionReceipt, EvmErrors> {
         let sig = self.factory.createPair(token_a, token_b).send().await?.get_receipt().await?;
 
         Ok(sig)
@@ -105,7 +105,11 @@ impl<'a> UniswapV2<'a> {
     /// # Errors
     ///
     /// Returns an error if the contract call fails.
-    pub async fn get_amounts_out(&self, amount_in: U256, path: &[Address]) -> Result<Vec<U256>> {
+    pub async fn get_amounts_out(
+        &self,
+        amount_in: U256,
+        path: &[Address],
+    ) -> Result<Vec<U256>, EvmErrors> {
         let amounts = self.router.getAmountsOut(amount_in, path.to_vec()).call().await?;
 
         Ok(amounts)
@@ -118,7 +122,11 @@ impl<'a> UniswapV2<'a> {
     /// # Errors
     ///
     /// Returns an error if the contract call fails.
-    pub async fn get_amounts_in(&self, amount_out: U256, path: &[Address]) -> Result<Vec<U256>> {
+    pub async fn get_amounts_in(
+        &self,
+        amount_out: U256,
+        path: &[Address],
+    ) -> Result<Vec<U256>, EvmErrors> {
         let amounts = self.router.getAmountsIn(amount_out, path.to_vec()).call().await?;
 
         Ok(amounts)
@@ -138,7 +146,7 @@ impl<'a> UniswapV2<'a> {
         amount_out_min: U256,
         path: &[Address],
         deadline: U256,
-    ) -> Result<TransactionReceipt> {
+    ) -> Result<TransactionReceipt, EvmErrors> {
         let sig = self
             .router
             .swapExactTokensForTokens(
@@ -170,7 +178,7 @@ impl<'a> UniswapV2<'a> {
         amount_in_max: U256,
         path: &[Address],
         deadline: U256,
-    ) -> Result<TransactionReceipt> {
+    ) -> Result<TransactionReceipt, EvmErrors> {
         let sig = self
             .router
             .swapTokensForExactTokens(

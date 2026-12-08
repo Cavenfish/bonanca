@@ -9,21 +9,21 @@ use alloy::{
     rpc::types::TransactionReceipt,
     sol,
 };
-use anyhow::Result;
-use bonanca_wallets::wallets::evm::EvmWallet;
+
+use crate::{errors::EvmErrors, wallet::EvmWallet};
 
 sol! {
     #[allow(missing_docs)]
     #[sol(rpc)]
     UniswapV3Router,
-    "src/evm/ABI/uniswap/router_v3.json"
+    "src/ABI/uniswap/router_v3.json"
 }
 
 sol! {
     #[allow(missing_docs)]
     #[sol(rpc)]
     UniswapV3NonfungiblePositionManager,
-    "src/evm/ABI/uniswap/nonfungible_position_manager_v3.json"
+    "src/ABI/uniswap/nonfungible_position_manager_v3.json"
 }
 
 use UniswapV3NonfungiblePositionManager::UniswapV3NonfungiblePositionManagerInstance;
@@ -42,7 +42,11 @@ impl<'a> UniswapV3<'a> {
     /// # Errors
     ///
     /// Returns an error if `router` or `position_manager` is not a valid address.
-    pub fn new(router: &str, position_manager: &str, wallet: &'a EvmWallet) -> Result<Self> {
+    pub fn new(
+        router: &str,
+        position_manager: &str,
+        wallet: &'a EvmWallet,
+    ) -> Result<Self, EvmErrors> {
         let router = UniswapV3Router::new(Address::from_str(router)?, &wallet.client);
         let position_manager = UniswapV3NonfungiblePositionManager::new(
             Address::from_str(position_manager)?,
@@ -65,7 +69,7 @@ impl<'a> UniswapV3<'a> {
     pub async fn exact_input_single(
         &self,
         params: ISwapRouter::ExactInputSingleParams,
-    ) -> Result<TransactionReceipt> {
+    ) -> Result<TransactionReceipt, EvmErrors> {
         let sig = self.router.exactInputSingle(params).send().await?.get_receipt().await?;
 
         Ok(sig)
@@ -84,7 +88,7 @@ impl<'a> UniswapV3<'a> {
     pub async fn exact_input(
         &self,
         params: ISwapRouter::ExactInputParams,
-    ) -> Result<TransactionReceipt> {
+    ) -> Result<TransactionReceipt, EvmErrors> {
         let sig = self.router.exactInput(params).send().await?.get_receipt().await?;
 
         Ok(sig)
@@ -103,7 +107,7 @@ impl<'a> UniswapV3<'a> {
     pub async fn exact_output_single(
         &self,
         params: ISwapRouter::ExactOutputSingleParams,
-    ) -> Result<TransactionReceipt> {
+    ) -> Result<TransactionReceipt, EvmErrors> {
         let sig = self.router.exactOutputSingle(params).send().await?.get_receipt().await?;
 
         Ok(sig)
@@ -122,7 +126,7 @@ impl<'a> UniswapV3<'a> {
     pub async fn exact_output(
         &self,
         params: ISwapRouter::ExactOutputParams,
-    ) -> Result<TransactionReceipt> {
+    ) -> Result<TransactionReceipt, EvmErrors> {
         let sig = self.router.exactOutput(params).send().await?.get_receipt().await?;
 
         Ok(sig)
@@ -140,7 +144,7 @@ impl<'a> UniswapV3<'a> {
     pub async fn mint(
         &self,
         params: INonfungiblePositionManager::MintParams,
-    ) -> Result<TransactionReceipt> {
+    ) -> Result<TransactionReceipt, EvmErrors> {
         let sig = self.position_manager.mint(params).send().await?.get_receipt().await?;
 
         Ok(sig)
@@ -157,7 +161,7 @@ impl<'a> UniswapV3<'a> {
     pub async fn increase_liquidity(
         &self,
         params: INonfungiblePositionManager::IncreaseLiquidityParams,
-    ) -> Result<TransactionReceipt> {
+    ) -> Result<TransactionReceipt, EvmErrors> {
         let sig =
             self.position_manager.increaseLiquidity(params).send().await?.get_receipt().await?;
 
@@ -174,7 +178,7 @@ impl<'a> UniswapV3<'a> {
     pub async fn decrease_liquidity(
         &self,
         params: INonfungiblePositionManager::DecreaseLiquidityParams,
-    ) -> Result<TransactionReceipt> {
+    ) -> Result<TransactionReceipt, EvmErrors> {
         let sig =
             self.position_manager.decreaseLiquidity(params).send().await?.get_receipt().await?;
 
@@ -189,7 +193,7 @@ impl<'a> UniswapV3<'a> {
     pub async fn collect(
         &self,
         params: INonfungiblePositionManager::CollectParams,
-    ) -> Result<TransactionReceipt> {
+    ) -> Result<TransactionReceipt, EvmErrors> {
         let sig = self.position_manager.collect(params).send().await?.get_receipt().await?;
 
         Ok(sig)
@@ -200,7 +204,7 @@ impl<'a> UniswapV3<'a> {
     /// # Errors
     ///
     /// Returns an error if the transaction fails.
-    pub async fn burn(&self, token_id: U256) -> Result<TransactionReceipt> {
+    pub async fn burn(&self, token_id: U256) -> Result<TransactionReceipt, EvmErrors> {
         let sig = self.position_manager.burn(token_id).send().await?.get_receipt().await?;
 
         Ok(sig)
@@ -214,7 +218,7 @@ impl<'a> UniswapV3<'a> {
     pub async fn positions(
         &self,
         token_id: U256,
-    ) -> Result<UniswapV3NonfungiblePositionManager::positionsReturn> {
+    ) -> Result<UniswapV3NonfungiblePositionManager::positionsReturn, EvmErrors> {
         let position = self.position_manager.positions(token_id).call().await?;
 
         Ok(position)
@@ -225,7 +229,7 @@ impl<'a> UniswapV3<'a> {
     /// # Errors
     ///
     /// Returns an error if the contract call fails.
-    pub async fn balance_of(&self, owner: Address) -> Result<U256> {
+    pub async fn balance_of(&self, owner: Address) -> Result<U256, EvmErrors> {
         let balance = self.position_manager.balanceOf(owner).call().await?;
 
         Ok(balance)
@@ -236,7 +240,7 @@ impl<'a> UniswapV3<'a> {
     /// # Errors
     ///
     /// Returns an error if the contract call fails.
-    pub async fn owner_of(&self, token_id: U256) -> Result<Address> {
+    pub async fn owner_of(&self, token_id: U256) -> Result<Address, EvmErrors> {
         let owner = self.position_manager.ownerOf(token_id).call().await?;
 
         Ok(owner)

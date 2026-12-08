@@ -8,14 +8,14 @@ use alloy::{
     rpc::types::TransactionReceipt,
     sol,
 };
-use anyhow::Result;
-use bonanca_wallets::wallets::evm::EvmWallet;
+
+use crate::{errors::EvmErrors, wallet::EvmWallet};
 
 sol! {
     #[allow(missing_docs)]
     #[sol(rpc)]
     PoolV3,
-    "src/evm/ABI/aave_pool.json"
+    "src/ABI/aave_pool.json"
 }
 
 use PoolV3::PoolV3Instance;
@@ -32,7 +32,7 @@ impl<'a> AaveV3<'a> {
     /// # Errors
     ///
     /// Returns an error if `pool` is not a valid address.
-    pub fn new(pool: &str, wallet: &'a EvmWallet) -> Result<Self> {
+    pub fn new(pool: &str, wallet: &'a EvmWallet) -> Result<Self, EvmErrors> {
         let pool = Address::from_str(pool)?;
         let pool = PoolV3::new(pool, &wallet.client);
 
@@ -44,7 +44,7 @@ impl<'a> AaveV3<'a> {
     /// # Errors
     ///
     /// Returns an error if the contract call fails.
-    pub async fn get_pools(&self) -> Result<Vec<DataTypes::ReserveDataLegacy>> {
+    pub async fn get_pools(&self) -> Result<Vec<DataTypes::ReserveDataLegacy>, EvmErrors> {
         let reserves = self.pool.getReservesList().call().await?;
 
         let mut reserve_data: Vec<DataTypes::ReserveDataLegacy> = Vec::new();
@@ -63,7 +63,7 @@ impl<'a> AaveV3<'a> {
     /// # Errors
     ///
     /// Returns an error if `user` is not a valid address or if the contract call fails.
-    pub async fn get_user_data(&self, user: &str) -> Result<AaveV3UserData> {
+    pub async fn get_user_data(&self, user: &str) -> Result<AaveV3UserData, EvmErrors> {
         let addy = Address::from_str(user)?;
 
         let data = self.pool.getUserAccountData(addy).call().await?;
@@ -76,7 +76,10 @@ impl<'a> AaveV3<'a> {
     /// # Errors
     ///
     /// Returns an error if `token` is not a valid address or if the contract call fails.
-    pub async fn get_reserve_data(&self, token: &str) -> Result<DataTypes::ReserveDataLegacy> {
+    pub async fn get_reserve_data(
+        &self,
+        token: &str,
+    ) -> Result<DataTypes::ReserveDataLegacy, EvmErrors> {
         let asset = Address::from_str(token)?;
 
         let token_pool = self.pool.getReserveData(asset).call().await?;
@@ -90,7 +93,7 @@ impl<'a> AaveV3<'a> {
     ///
     /// Returns an error if `token` is not a valid address, if the amount cannot be parsed, or if
     /// the transaction fails.
-    pub async fn supply(&self, token: &str, amount: f64) -> Result<TransactionReceipt> {
+    pub async fn supply(&self, token: &str, amount: f64) -> Result<TransactionReceipt, EvmErrors> {
         let asset = Address::from_str(token)?;
         let amnt = self.wallet.parse_token(amount, token).await?;
 
@@ -111,7 +114,7 @@ impl<'a> AaveV3<'a> {
     ///
     /// Returns an error if `token` is not a valid address, if the amount cannot be parsed, or if
     /// the transaction fails.
-    pub async fn borrow(&self, token: &str, amount: f64) -> Result<TransactionReceipt> {
+    pub async fn borrow(&self, token: &str, amount: f64) -> Result<TransactionReceipt, EvmErrors> {
         let asset = Address::from_str(token)?;
         let variable_interest_rate = U256::from(2);
         let amnt = self.wallet.parse_token(amount, token).await?;
@@ -133,7 +136,7 @@ impl<'a> AaveV3<'a> {
     ///
     /// Returns an error if `token` is not a valid address, if the amount cannot be parsed, or if
     /// the transaction fails.
-    pub async fn repay(&self, token: &str, amount: f64) -> Result<TransactionReceipt> {
+    pub async fn repay(&self, token: &str, amount: f64) -> Result<TransactionReceipt, EvmErrors> {
         let asset = Address::from_str(token)?;
         let variable_interest_rate = U256::from(2);
         let amnt = self.wallet.parse_token(amount, token).await?;
@@ -155,7 +158,11 @@ impl<'a> AaveV3<'a> {
     ///
     /// Returns an error if `token` is not a valid address, if the amount cannot be parsed, or if
     /// the transaction fails.
-    pub async fn withdraw(&self, token: &str, amount: f64) -> Result<TransactionReceipt> {
+    pub async fn withdraw(
+        &self,
+        token: &str,
+        amount: f64,
+    ) -> Result<TransactionReceipt, EvmErrors> {
         let asset = Address::from_str(token)?;
         let amnt = self.wallet.parse_token(amount, token).await?;
 
@@ -170,7 +177,7 @@ impl<'a> AaveV3<'a> {
     /// # Errors
     ///
     /// Returns an error if the contract call fails.
-    pub async fn get_borrow_logic(&self) -> Result<Address> {
+    pub async fn get_borrow_logic(&self) -> Result<Address, EvmErrors> {
         Ok(self.pool.getBorrowLogic().call().await?)
     }
 
@@ -182,7 +189,7 @@ impl<'a> AaveV3<'a> {
     pub async fn get_configuration(
         &self,
         asset: Address,
-    ) -> Result<DataTypes::ReserveConfigurationMap> {
+    ) -> Result<DataTypes::ReserveConfigurationMap, EvmErrors> {
         Ok(self.pool.getConfiguration(asset).call().await?)
     }
 
@@ -191,7 +198,7 @@ impl<'a> AaveV3<'a> {
     /// # Errors
     ///
     /// Returns an error if the contract call fails.
-    pub async fn get_emode_category_borrowable_bitmap(&self, id: u8) -> Result<u128> {
+    pub async fn get_emode_category_borrowable_bitmap(&self, id: u8) -> Result<u128, EvmErrors> {
         Ok(self.pool.getEModeCategoryBorrowableBitmap(id).call().await?)
     }
 
@@ -200,7 +207,7 @@ impl<'a> AaveV3<'a> {
     /// # Errors
     ///
     /// Returns an error if the contract call fails.
-    pub async fn get_emode_category_collateral_bitmap(&self, id: u8) -> Result<u128> {
+    pub async fn get_emode_category_collateral_bitmap(&self, id: u8) -> Result<u128, EvmErrors> {
         Ok(self.pool.getEModeCategoryCollateralBitmap(id).call().await?)
     }
 
@@ -212,7 +219,7 @@ impl<'a> AaveV3<'a> {
     pub async fn get_emode_category_collateral_config(
         &self,
         id: u8,
-    ) -> Result<DataTypes::CollateralConfig> {
+    ) -> Result<DataTypes::CollateralConfig, EvmErrors> {
         Ok(self.pool.getEModeCategoryCollateralConfig(id).call().await?)
     }
 
@@ -221,7 +228,10 @@ impl<'a> AaveV3<'a> {
     /// # Errors
     ///
     /// Returns an error if the contract call fails.
-    pub async fn get_emode_category_data(&self, id: u8) -> Result<DataTypes::EModeCategoryLegacy> {
+    pub async fn get_emode_category_data(
+        &self,
+        id: u8,
+    ) -> Result<DataTypes::EModeCategoryLegacy, EvmErrors> {
         Ok(self.pool.getEModeCategoryData(id).call().await?)
     }
 
@@ -230,7 +240,7 @@ impl<'a> AaveV3<'a> {
     /// # Errors
     ///
     /// Returns an error if the contract call fails.
-    pub async fn get_emode_category_label(&self, id: u8) -> Result<String> {
+    pub async fn get_emode_category_label(&self, id: u8) -> Result<String, EvmErrors> {
         Ok(self.pool.getEModeCategoryLabel(id).call().await?)
     }
 
@@ -239,7 +249,7 @@ impl<'a> AaveV3<'a> {
     /// # Errors
     ///
     /// Returns an error if the contract call fails.
-    pub async fn get_emode_logic(&self) -> Result<Address> {
+    pub async fn get_emode_logic(&self) -> Result<Address, EvmErrors> {
         Ok(self.pool.getEModeLogic().call().await?)
     }
 
@@ -248,7 +258,7 @@ impl<'a> AaveV3<'a> {
     /// # Errors
     ///
     /// Returns an error if the contract call fails.
-    pub async fn get_flash_loan_logic(&self) -> Result<Address> {
+    pub async fn get_flash_loan_logic(&self) -> Result<Address, EvmErrors> {
         Ok(self.pool.getFlashLoanLogic().call().await?)
     }
 
@@ -257,7 +267,7 @@ impl<'a> AaveV3<'a> {
     /// # Errors
     ///
     /// Returns an error if the contract call fails.
-    pub async fn get_liquidation_grace_period(&self, asset: Address) -> Result<U40> {
+    pub async fn get_liquidation_grace_period(&self, asset: Address) -> Result<U40, EvmErrors> {
         Ok(self.pool.getLiquidationGracePeriod(asset).call().await?)
     }
 
@@ -266,7 +276,7 @@ impl<'a> AaveV3<'a> {
     /// # Errors
     ///
     /// Returns an error if the contract call fails.
-    pub async fn get_liquidation_logic(&self) -> Result<Address> {
+    pub async fn get_liquidation_logic(&self) -> Result<Address, EvmErrors> {
         Ok(self.pool.getLiquidationLogic().call().await?)
     }
 
@@ -275,7 +285,7 @@ impl<'a> AaveV3<'a> {
     /// # Errors
     ///
     /// Returns an error if the contract call fails.
-    pub async fn get_pool_logic(&self) -> Result<Address> {
+    pub async fn get_pool_logic(&self) -> Result<Address, EvmErrors> {
         Ok(self.pool.getPoolLogic().call().await?)
     }
 
@@ -284,7 +294,7 @@ impl<'a> AaveV3<'a> {
     /// # Errors
     ///
     /// Returns an error if the contract call fails.
-    pub async fn get_reserve_a_token(&self, asset: Address) -> Result<Address> {
+    pub async fn get_reserve_a_token(&self, asset: Address) -> Result<Address, EvmErrors> {
         Ok(self.pool.getReserveAToken(asset).call().await?)
     }
 
@@ -293,7 +303,7 @@ impl<'a> AaveV3<'a> {
     /// # Errors
     ///
     /// Returns an error if the contract call fails.
-    pub async fn get_reserve_address_by_id(&self, id: u16) -> Result<Address> {
+    pub async fn get_reserve_address_by_id(&self, id: u16) -> Result<Address, EvmErrors> {
         Ok(self.pool.getReserveAddressById(id).call().await?)
     }
 
@@ -302,7 +312,7 @@ impl<'a> AaveV3<'a> {
     /// # Errors
     ///
     /// Returns an error if the contract call fails.
-    pub async fn get_reserve_deficit(&self, asset: Address) -> Result<U256> {
+    pub async fn get_reserve_deficit(&self, asset: Address) -> Result<U256, EvmErrors> {
         Ok(self.pool.getReserveDeficit(asset).call().await?)
     }
 
@@ -311,7 +321,7 @@ impl<'a> AaveV3<'a> {
     /// # Errors
     ///
     /// Returns an error if the contract call fails.
-    pub async fn get_reserve_normalized_income(&self, asset: Address) -> Result<U256> {
+    pub async fn get_reserve_normalized_income(&self, asset: Address) -> Result<U256, EvmErrors> {
         Ok(self.pool.getReserveNormalizedIncome(asset).call().await?)
     }
 
@@ -320,7 +330,10 @@ impl<'a> AaveV3<'a> {
     /// # Errors
     ///
     /// Returns an error if the contract call fails.
-    pub async fn get_reserve_normalized_variable_debt(&self, asset: Address) -> Result<U256> {
+    pub async fn get_reserve_normalized_variable_debt(
+        &self,
+        asset: Address,
+    ) -> Result<U256, EvmErrors> {
         Ok(self.pool.getReserveNormalizedVariableDebt(asset).call().await?)
     }
 
@@ -329,7 +342,10 @@ impl<'a> AaveV3<'a> {
     /// # Errors
     ///
     /// Returns an error if the contract call fails.
-    pub async fn get_reserve_variable_debt_token(&self, asset: Address) -> Result<Address> {
+    pub async fn get_reserve_variable_debt_token(
+        &self,
+        asset: Address,
+    ) -> Result<Address, EvmErrors> {
         Ok(self.pool.getReserveVariableDebtToken(asset).call().await?)
     }
 
@@ -338,7 +354,7 @@ impl<'a> AaveV3<'a> {
     /// # Errors
     ///
     /// Returns an error if the contract call fails.
-    pub async fn get_reserves_count(&self) -> Result<U256> {
+    pub async fn get_reserves_count(&self) -> Result<U256, EvmErrors> {
         Ok(self.pool.getReservesCount().call().await?)
     }
 
@@ -347,7 +363,7 @@ impl<'a> AaveV3<'a> {
     /// # Errors
     ///
     /// Returns an error if the contract call fails.
-    pub async fn get_reserves_list(&self) -> Result<Vec<Address>> {
+    pub async fn get_reserves_list(&self) -> Result<Vec<Address>, EvmErrors> {
         Ok(self.pool.getReservesList().call().await?)
     }
 
@@ -356,7 +372,7 @@ impl<'a> AaveV3<'a> {
     /// # Errors
     ///
     /// Returns an error if the contract call fails.
-    pub async fn get_supply_logic(&self) -> Result<Address> {
+    pub async fn get_supply_logic(&self) -> Result<Address, EvmErrors> {
         Ok(self.pool.getSupplyLogic().call().await?)
     }
 
@@ -368,7 +384,7 @@ impl<'a> AaveV3<'a> {
     pub async fn get_user_configuration(
         &self,
         user: Address,
-    ) -> Result<DataTypes::UserConfigurationMap> {
+    ) -> Result<DataTypes::UserConfigurationMap, EvmErrors> {
         Ok(self.pool.getUserConfiguration(user).call().await?)
     }
 
@@ -377,7 +393,7 @@ impl<'a> AaveV3<'a> {
     /// # Errors
     ///
     /// Returns an error if the contract call fails.
-    pub async fn get_user_emode(&self, user: Address) -> Result<U256> {
+    pub async fn get_user_emode(&self, user: Address) -> Result<U256, EvmErrors> {
         Ok(self.pool.getUserEMode(user).call().await?)
     }
 
@@ -386,7 +402,7 @@ impl<'a> AaveV3<'a> {
     /// # Errors
     ///
     /// Returns an error if the contract call fails.
-    pub async fn get_virtual_underlying_balance(&self, asset: Address) -> Result<u128> {
+    pub async fn get_virtual_underlying_balance(&self, asset: Address) -> Result<u128, EvmErrors> {
         Ok(self.pool.getVirtualUnderlyingBalance(asset).call().await?)
     }
 
@@ -399,7 +415,7 @@ impl<'a> AaveV3<'a> {
         &self,
         user: Address,
         position_manager: Address,
-    ) -> Result<bool> {
+    ) -> Result<bool, EvmErrors> {
         Ok(self.pool.isApprovedPositionManager(user, position_manager).call().await?)
     }
 
@@ -412,7 +428,7 @@ impl<'a> AaveV3<'a> {
         &self,
         position_manager: Address,
         approve: bool,
-    ) -> Result<TransactionReceipt> {
+    ) -> Result<TransactionReceipt, EvmErrors> {
         let sig = self
             .pool
             .approvePositionManager(position_manager, approve)
@@ -435,7 +451,7 @@ impl<'a> AaveV3<'a> {
         &self,
         id: u8,
         config: DataTypes::EModeCategoryBaseConfiguration,
-    ) -> Result<TransactionReceipt> {
+    ) -> Result<TransactionReceipt, EvmErrors> {
         let sig = self.pool.configureEModeCategory(id, config).send().await?.get_receipt().await?;
 
         Ok(sig)
@@ -452,7 +468,7 @@ impl<'a> AaveV3<'a> {
         &self,
         id: u8,
         borrowable_bitmap: u128,
-    ) -> Result<TransactionReceipt> {
+    ) -> Result<TransactionReceipt, EvmErrors> {
         let sig = self
             .pool
             .configureEModeCategoryBorrowableBitmap(id, borrowable_bitmap)
@@ -475,7 +491,7 @@ impl<'a> AaveV3<'a> {
         &self,
         id: u8,
         collateral_bitmap: u128,
-    ) -> Result<TransactionReceipt> {
+    ) -> Result<TransactionReceipt, EvmErrors> {
         let sig = self
             .pool
             .configureEModeCategoryCollateralBitmap(id, collateral_bitmap)
@@ -500,7 +516,7 @@ impl<'a> AaveV3<'a> {
         amount: U256,
         on_behalf_of: Address,
         referral_code: u16,
-    ) -> Result<TransactionReceipt> {
+    ) -> Result<TransactionReceipt, EvmErrors> {
         let sig = self
             .pool
             .deposit(asset, amount, on_behalf_of, referral_code)
@@ -519,7 +535,7 @@ impl<'a> AaveV3<'a> {
     /// # Errors
     ///
     /// Returns an error if the transaction fails.
-    pub async fn drop_reserve(&self, asset: Address) -> Result<TransactionReceipt> {
+    pub async fn drop_reserve(&self, asset: Address) -> Result<TransactionReceipt, EvmErrors> {
         let sig = self.pool.dropReserve(asset).send().await?.get_receipt().await?;
 
         Ok(sig)
@@ -536,7 +552,7 @@ impl<'a> AaveV3<'a> {
         &self,
         asset: Address,
         amount: U256,
-    ) -> Result<TransactionReceipt> {
+    ) -> Result<TransactionReceipt, EvmErrors> {
         let sig =
             self.pool.eliminateReserveDeficit(asset, amount).send().await?.get_receipt().await?;
 
@@ -559,7 +575,7 @@ impl<'a> AaveV3<'a> {
         scaled_amount: U256,
         scaled_balance_from_before: U256,
         scaled_balance_to_before: U256,
-    ) -> Result<TransactionReceipt> {
+    ) -> Result<TransactionReceipt, EvmErrors> {
         let sig = self
             .pool
             .finalizeTransfer(
@@ -593,7 +609,7 @@ impl<'a> AaveV3<'a> {
         on_behalf_of: Address,
         params: Bytes,
         referral_code: u16,
-    ) -> Result<TransactionReceipt> {
+    ) -> Result<TransactionReceipt, EvmErrors> {
         let sig = self
             .pool
             .flashLoan(
@@ -625,7 +641,7 @@ impl<'a> AaveV3<'a> {
         amount: U256,
         params: Bytes,
         referral_code: u16,
-    ) -> Result<TransactionReceipt> {
+    ) -> Result<TransactionReceipt, EvmErrors> {
         let sig = self
             .pool
             .flashLoanSimple(receiver_address, asset, amount, params, referral_code)
@@ -649,7 +665,7 @@ impl<'a> AaveV3<'a> {
         asset: Address,
         a_token_address: Address,
         variable_debt_address: Address,
-    ) -> Result<TransactionReceipt> {
+    ) -> Result<TransactionReceipt, EvmErrors> {
         let sig = self
             .pool
             .initReserve(asset, a_token_address, variable_debt_address)
@@ -673,7 +689,7 @@ impl<'a> AaveV3<'a> {
         borrower: Address,
         debt_to_cover: U256,
         receive_a_token: bool,
-    ) -> Result<TransactionReceipt> {
+    ) -> Result<TransactionReceipt, EvmErrors> {
         let sig = self
             .pool
             .liquidationCall(collateral_asset, debt_asset, borrower, debt_to_cover, receive_a_token)
@@ -690,7 +706,10 @@ impl<'a> AaveV3<'a> {
     /// # Errors
     ///
     /// Returns an error if the transaction fails.
-    pub async fn mint_to_treasury(&self, assets: Vec<Address>) -> Result<TransactionReceipt> {
+    pub async fn mint_to_treasury(
+        &self,
+        assets: Vec<Address>,
+    ) -> Result<TransactionReceipt, EvmErrors> {
         let sig = self.pool.mintToTreasury(assets).send().await?.get_receipt().await?;
 
         Ok(sig)
@@ -704,7 +723,7 @@ impl<'a> AaveV3<'a> {
     pub async fn renounce_position_manager_role(
         &self,
         user: Address,
-    ) -> Result<TransactionReceipt> {
+    ) -> Result<TransactionReceipt, EvmErrors> {
         let sig = self.pool.renouncePositionManagerRole(user).send().await?.get_receipt().await?;
 
         Ok(sig)
@@ -720,7 +739,7 @@ impl<'a> AaveV3<'a> {
         asset: Address,
         amount: U256,
         interest_rate_mode: U256,
-    ) -> Result<TransactionReceipt> {
+    ) -> Result<TransactionReceipt, EvmErrors> {
         let sig = self
             .pool
             .repayWithATokens(asset, amount, interest_rate_mode)
@@ -748,7 +767,7 @@ impl<'a> AaveV3<'a> {
         permit_v: u8,
         permit_r: B256,
         permit_s: B256,
-    ) -> Result<TransactionReceipt> {
+    ) -> Result<TransactionReceipt, EvmErrors> {
         let sig = self
             .pool
             .repayWithPermit(
@@ -781,7 +800,7 @@ impl<'a> AaveV3<'a> {
         token: Address,
         to: Address,
         amount: U256,
-    ) -> Result<TransactionReceipt> {
+    ) -> Result<TransactionReceipt, EvmErrors> {
         let sig = self.pool.rescueTokens(token, to, amount).send().await?.get_receipt().await?;
 
         Ok(sig)
@@ -797,7 +816,7 @@ impl<'a> AaveV3<'a> {
     pub async fn reset_isolation_mode_total_debt(
         &self,
         asset: Address,
-    ) -> Result<TransactionReceipt> {
+    ) -> Result<TransactionReceipt, EvmErrors> {
         let sig = self.pool.resetIsolationModeTotalDebt(asset).send().await?.get_receipt().await?;
 
         Ok(sig)
@@ -814,7 +833,7 @@ impl<'a> AaveV3<'a> {
         &self,
         asset: Address,
         configuration: DataTypes::ReserveConfigurationMap,
-    ) -> Result<TransactionReceipt> {
+    ) -> Result<TransactionReceipt, EvmErrors> {
         let sig =
             self.pool.setConfiguration(asset, configuration).send().await?.get_receipt().await?;
 
@@ -832,7 +851,7 @@ impl<'a> AaveV3<'a> {
         &self,
         asset: Address,
         until: U40,
-    ) -> Result<TransactionReceipt> {
+    ) -> Result<TransactionReceipt, EvmErrors> {
         let sig =
             self.pool.setLiquidationGracePeriod(asset, until).send().await?.get_receipt().await?;
 
@@ -844,7 +863,7 @@ impl<'a> AaveV3<'a> {
     /// # Errors
     ///
     /// Returns an error if the transaction fails.
-    pub async fn set_user_emode(&self, category_id: u8) -> Result<TransactionReceipt> {
+    pub async fn set_user_emode(&self, category_id: u8) -> Result<TransactionReceipt, EvmErrors> {
         let sig = self.pool.setUserEMode(category_id).send().await?.get_receipt().await?;
 
         Ok(sig)
@@ -859,7 +878,7 @@ impl<'a> AaveV3<'a> {
         &self,
         category_id: u8,
         on_behalf_of: Address,
-    ) -> Result<TransactionReceipt> {
+    ) -> Result<TransactionReceipt, EvmErrors> {
         let sig = self
             .pool
             .setUserEModeOnBehalfOf(category_id, on_behalf_of)
@@ -880,7 +899,7 @@ impl<'a> AaveV3<'a> {
         &self,
         asset: Address,
         use_as_collateral: bool,
-    ) -> Result<TransactionReceipt> {
+    ) -> Result<TransactionReceipt, EvmErrors> {
         let sig = self
             .pool
             .setUserUseReserveAsCollateral(asset, use_as_collateral)
@@ -902,7 +921,7 @@ impl<'a> AaveV3<'a> {
         asset: Address,
         use_as_collateral: bool,
         on_behalf_of: Address,
-    ) -> Result<TransactionReceipt> {
+    ) -> Result<TransactionReceipt, EvmErrors> {
         let sig = self
             .pool
             .setUserUseReserveAsCollateralOnBehalfOf(asset, use_as_collateral, on_behalf_of)
@@ -930,7 +949,7 @@ impl<'a> AaveV3<'a> {
         permit_v: u8,
         permit_r: B256,
         permit_s: B256,
-    ) -> Result<TransactionReceipt> {
+    ) -> Result<TransactionReceipt, EvmErrors> {
         let sig = self
             .pool
             .supplyWithPermit(
@@ -956,7 +975,10 @@ impl<'a> AaveV3<'a> {
     /// # Errors
     ///
     /// Returns an error if the transaction fails.
-    pub async fn sync_indexes_state(&self, asset: Address) -> Result<TransactionReceipt> {
+    pub async fn sync_indexes_state(
+        &self,
+        asset: Address,
+    ) -> Result<TransactionReceipt, EvmErrors> {
         let sig = self.pool.syncIndexesState(asset).send().await?.get_receipt().await?;
 
         Ok(sig)
@@ -967,7 +989,7 @@ impl<'a> AaveV3<'a> {
     /// # Errors
     ///
     /// Returns an error if the transaction fails.
-    pub async fn sync_rates_state(&self, asset: Address) -> Result<TransactionReceipt> {
+    pub async fn sync_rates_state(&self, asset: Address) -> Result<TransactionReceipt, EvmErrors> {
         let sig = self.pool.syncRatesState(asset).send().await?.get_receipt().await?;
 
         Ok(sig)
@@ -983,7 +1005,7 @@ impl<'a> AaveV3<'a> {
     pub async fn update_flashloan_premium(
         &self,
         flashloan_premium: u128,
-    ) -> Result<TransactionReceipt> {
+    ) -> Result<TransactionReceipt, EvmErrors> {
         let sig =
             self.pool.updateFlashloanPremium(flashloan_premium).send().await?.get_receipt().await?;
 

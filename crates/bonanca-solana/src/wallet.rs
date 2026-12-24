@@ -6,83 +6,36 @@
 
 use std::{path::Path, str::FromStr};
 
-use bonanca_keyvault::{KeyVaultErrors, hd_keys::HDkeys, keyvault::KeyVault};
+use bonanca_keyvault::{HdWallet, HdWalletLoad, HdWalletView, hd_keys::HDkeys, keyvault::KeyVault};
 use solana_client::{
-    client_error::ClientError as SolanaClientError,
     nonblocking::rpc_client::RpcClient,
     rpc_config::{CommitmentConfig, RpcTransactionConfig, UiTransactionEncoding},
     rpc_request::TokenAccountsFilter::Mint,
-    rpc_response::{OptionSerializer, UiLoadedAddresses, UiTransactionTokenBalance},
+    rpc_response::{
+        OptionSerializer, UiLoadedAddresses, UiTransactionTokenBalance,
+        transaction::{Transaction, versioned::VersionedTransaction},
+    },
 };
 use solana_sdk::{
     instruction::{AccountMeta, Instruction},
-    pubkey::{ParsePubkeyError, Pubkey},
+    pubkey::Pubkey,
     signature::Signature,
-    signer::{Signer, SignerError as SolanaSignerError, keypair::Keypair},
-    transaction::{Transaction, VersionedTransaction},
+    signer::{Signer, keypair::Keypair},
 };
 use solana_system_interface::instruction::transfer;
-use thiserror::Error;
 
-impl From<ParsePubkeyError> for WalletErrors {
-    fn from(err: ParsePubkeyError) -> Self {
-        Self::Sol(SolWalletErrors::InvalidPubkey(err))
-    }
-}
+use crate::errors::SolErrors;
 
-fn str_to_pubkey(token: &str) -> Result<Pubkey, SolWalletErrors> {
+fn str_to_pubkey(token: &str) -> Result<Pubkey, SolErrors> {
     std::panic::catch_unwind(|| Pubkey::from_str_const(token))
-        .map_err(|_| SolWalletErrors::TokenAccountNotFound(token.to_string()))
-}
-
-/// Errors produced while interacting with a [`SolWallet`].
-#[derive(Error, Debug)]
-#[non_exhaustive]
-pub enum SolWalletErrors {
-    /// Errors common to all wallets (keys, vault, signer status, URL parsing).
-    #[error(transparent)]
-    General(#[from] GeneralWalletErrors),
-
-    /// A Solana public key string is invalid or malformed.
-    #[error("invalid Solana public key: {0}")]
-    InvalidPubkey(#[from] ParsePubkeyError),
-
-    /// An RPC or network error occurred when interacting with the Solana cluster.
-    #[error("Solana client error: {0}")]
-    Client(#[from] SolanaClientError),
-
-    /// An error occurred while signing a Solana transaction or message.
-    #[error("Solana signing error: {0}")]
-    Signer(#[from] SolanaSignerError),
-
-    /// The requested SPL token account was not found on chain for the given mint or owner.
-    #[error("token account not found for mint: {0}")]
-    TokenAccountNotFound(String),
-
-    /// The requested on-chain account does not exist or contains no data.
-    #[error("account not found: {0}")]
-    AccountNotFound(String),
-
-    /// The transaction receipt could not be found for the given signature or hash.
-    #[error("transaction not found: {0}")]
-    TransactionNotFound(String),
-
-    /// The confirmed transaction did not include execution metadata or receipt details.
-    #[error("transaction execution metadata is missing")]
-    MissingTransactionMeta,
-}
-
-impl From<KeyVaultErrors> for SolWalletErrors {
-    fn from(err: KeyVaultErrors) -> Self {
-        Self::General(GeneralWalletErrors::KeyVault(err))
-    }
+        .map_err(|_| SolErrors::TokenAccountNotFound(token.to_string()))
 }
 
 const SYSTEM_ID: Pubkey = Pubkey::from_str_const("11111111111111111111111111111111");
 const ATOKEN_ID: Pubkey = Pubkey::from_str_const("ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL");
 
-impl HdWallets<Keypair, u32> for HDkeys {
-    fn get_child_keypair(&self, child: u32) -> Result<Keypair, WalletErrors> {
+impl HdWallet<Keypair, u32, SolErrors> for HDkeys {
+    fn get_child_keypair(&self, child: u32) -> Result<Keypair, SolErrors> {
         let path = format!("m/44'/501'/{child}'/0'");
         let secret = self.derive_ed25519_child_prvkey(path)?;
         let keypair = Keypair::new_from_array(*secret);
@@ -90,8 +43,8 @@ impl HdWallets<Keypair, u32> for HDkeys {
     }
 }
 
-impl HdWallets<Keypair, &str> for HDkeys {
-    fn get_child_keypair(&self, path: &str) -> Result<Keypair, WalletErrors> {
+impl HdWallet<Keypair, &str, SolErrors> for HDkeys {
+    fn get_child_keypair(&self, path: &str) -> Result<Keypair, SolErrors> {
         let secret = self.derive_ed25519_child_prvkey(path.to_string())?;
         let keypair = Keypair::new_from_array(*secret);
         Ok(keypair)
@@ -109,28 +62,8 @@ pub struct SolWallet {
     pub pubkey: Pubkey,
 }
 
-impl WalletView<&str> for SolWallet {
-    fn view(pubkey: &str, rpc: &str) -> Result<Self, WalletErrors> {
-        Ok(Self {
-            key_pair: None,
-            client: RpcClient::new(rpc.to_string()),
-            pubkey: Pubkey::from_str(pubkey)?,
-        })
-    }
-}
-
-impl WalletLoad<[u8; 32]> for SolWallet {
-    fn load(pkey: [u8; 32], rpc: &str) -> Result<Self, WalletErrors> {
-        let kp = Keypair::new_from_array(pkey);
-        let client = RpcClient::new(rpc.to_string());
-        let pubkey = kp.pubkey();
-
-        Ok(Self { key_pair: Some(kp), client, pubkey })
-    }
-}
-
-impl<T: AsRef<Path>> HdWalletView<T, u32> for SolWallet {
-    fn view(keyvault: T, rpc: &str, child: u32) -> Result<Self, WalletErrors> {
+impl<T: AsRef<Path>> HdWalletView<T, u32, SolErrors> for SolWallet {
+    fn view(keyvault: T, rpc: &str, child: u32) -> Result<Self, SolErrors> {
         let key_vault = KeyVault::load(keyvault.as_ref())?;
         let path = format!("m/44'/501'/{child}'/0'");
         let pubkey = key_vault.get_pubkey(&path)?;
@@ -142,8 +75,8 @@ impl<T: AsRef<Path>> HdWalletView<T, u32> for SolWallet {
     }
 }
 
-impl<T: AsRef<Path>> HdWalletView<T, &str> for SolWallet {
-    fn view(keyvault: T, rpc: &str, path: &str) -> Result<Self, WalletErrors> {
+impl<T: AsRef<Path>> HdWalletView<T, &str, SolErrors> for SolWallet {
+    fn view(keyvault: T, rpc: &str, path: &str) -> Result<Self, SolErrors> {
         let key_vault = KeyVault::load(keyvault.as_ref())?;
         let pubkey = key_vault.get_pubkey(path)?;
         Ok(Self {
@@ -154,8 +87,8 @@ impl<T: AsRef<Path>> HdWalletView<T, &str> for SolWallet {
     }
 }
 
-impl<T: AsRef<Path>> HdWalletLoad<T, u32> for SolWallet {
-    fn load(keyvault: T, rpc: &str, child: u32, password: &str) -> Result<Self, WalletErrors> {
+impl<T: AsRef<Path>> HdWalletLoad<T, u32, SolErrors> for SolWallet {
+    fn load(keyvault: T, rpc: &str, child: u32, password: &str) -> Result<Self, SolErrors> {
         let mut key_vault = KeyVault::load(keyvault.as_ref())?;
         let path = format!("m/44'/501'/{child}'/0'");
         let hd_keys = key_vault.decrypt_vault(password)?;
@@ -176,8 +109,8 @@ impl<T: AsRef<Path>> HdWalletLoad<T, u32> for SolWallet {
     }
 }
 
-impl<T: AsRef<Path>> HdWalletLoad<T, &str> for SolWallet {
-    fn load(keyvault: T, rpc: &str, path: &str, password: &str) -> Result<Self, WalletErrors> {
+impl<T: AsRef<Path>> HdWalletLoad<T, &str, SolErrors> for SolWallet {
+    fn load(keyvault: T, rpc: &str, path: &str, password: &str) -> Result<Self, SolErrors> {
         let mut key_vault = KeyVault::load(keyvault.as_ref())?;
         let hd_keys = key_vault.decrypt_vault(password)?;
         let kp: Keypair = hd_keys.get_child_keypair(path)?;
@@ -198,14 +131,30 @@ impl<T: AsRef<Path>> HdWalletLoad<T, &str> for SolWallet {
 }
 
 impl SolWallet {
-    fn get_keypair(&self) -> Result<&Keypair, SolWalletErrors> {
+    fn get_keypair(&self) -> Result<&Keypair, SolErrors> {
         match self.key_pair.as_ref() {
-            Some(kp) => return Ok(kp),
-            None => Err(SolWalletErrors::General(GeneralWalletErrors::MissingSigner)),
+            Some(kp) => Ok(kp),
+            None => Err(SolErrors::MissingSigner),
         }
     }
 
-    async fn build_sign_and_send(&self, instr: Instruction) -> Result<(), SolWalletErrors> {
+    pub fn view(pubkey: &str, rpc: &str) -> Result<Self, SolErrors> {
+        Ok(Self {
+            key_pair: None,
+            client: RpcClient::new(rpc.to_string()),
+            pubkey: Pubkey::from_str(pubkey)?,
+        })
+    }
+
+    pub fn load(pkey: [u8; 32], rpc: &str) -> Result<Self, SolErrors> {
+        let kp = Keypair::new_from_array(pkey);
+        let client = RpcClient::new(rpc.to_string());
+        let pubkey = kp.pubkey();
+
+        Ok(Self { key_pair: Some(kp), client, pubkey })
+    }
+
+    async fn build_sign_and_send(&self, instr: Instruction) -> Result<(), SolErrors> {
         let kp = self.get_keypair()?;
 
         // Get blockhash and sign transaction
@@ -220,7 +169,7 @@ impl SolWallet {
     }
 
     /// Returns the Unix block time of the current slot.
-    pub async fn get_timestamp(&self) -> Result<i64, SolWalletErrors> {
+    pub async fn get_timestamp(&self) -> Result<i64, SolErrors> {
         let slot = self.client.get_slot().await?;
         let time = self.client.get_block_time(slot).await?;
         Ok(time)
@@ -228,7 +177,7 @@ impl SolWallet {
 
     /// Derives the associated token account (ATA) address for the SPL token `mint` and this
     /// wallet, without creating it. The mint's owning token program is used in the derivation.
-    pub async fn get_ata(&self, mint: &str) -> Result<Pubkey, SolWalletErrors> {
+    pub async fn get_ata(&self, mint: &str) -> Result<Pubkey, SolErrors> {
         let token = Pubkey::from_str(mint)?;
         let owner = self.client.get_account(&token).await?.owner;
 
@@ -244,7 +193,7 @@ impl SolWallet {
     ///
     /// Requires a loaded wallet; a view-only wallet cannot sign the creation transaction and
     /// returns an error instead.
-    pub async fn create_token_account(&self, mint: &str) -> Result<Pubkey, SolWalletErrors> {
+    pub async fn create_token_account(&self, mint: &str) -> Result<Pubkey, SolErrors> {
         let token = Pubkey::from_str(mint)?;
         let owner = self.client.get_account(&token).await?.owner;
 
@@ -276,7 +225,7 @@ impl SolWallet {
     ///
     /// Requires a loaded wallet; a view-only wallet cannot sign the closing transaction and
     /// returns an error instead.
-    pub async fn close_token_account(&self, mint_str: &str) -> Result<(), SolWalletErrors> {
+    pub async fn close_token_account(&self, mint_str: &str) -> Result<(), SolErrors> {
         let mint = Pubkey::from_str(mint_str)?;
         let owner = self.client.get_account(&mint).await?.owner;
         let token_account = self.get_token_account(&mint).await?;
@@ -297,46 +246,46 @@ impl SolWallet {
         Ok(())
     }
 
-    async fn get_token_account(&self, mint: &Pubkey) -> Result<Pubkey, SolWalletErrors> {
+    async fn get_token_account(&self, mint: &Pubkey) -> Result<Pubkey, SolErrors> {
         // Get token account
         let accounts = self.client.get_token_accounts_by_owner(&self.pubkey, Mint(*mint)).await?;
 
         match accounts.first() {
             Some(token) => {
                 let addy = str_to_pubkey(&token.pubkey)?;
-                return Ok(addy);
+                Ok(addy)
             }
-            None => Err(SolWalletErrors::AccountNotFound(mint.to_string())),
+            None => Err(SolErrors::TokenAccountNotFound(mint.to_string())),
         }
     }
 
     /// Returns the wallet's public key as a base58 string.
-    pub fn get_pubkey(&self) -> Result<String, SolWalletErrors> {
+    pub fn get_pubkey(&self) -> Result<String, SolErrors> {
         Ok(self.pubkey.to_string())
     }
 
     /// Converts a SOL amount in `f64` to lamports (`u64`), truncating fractional lamports.
-    pub fn format_native(&self, amount: f64) -> Result<u64, SolWalletErrors> {
+    pub fn format_native(&self, amount: f64) -> Result<u64, SolErrors> {
         let amt = (amount * 1e9) as u64;
 
         Ok(amt)
     }
 
     /// Converts lamports (`u64`) to a SOL amount in `f64`.
-    pub fn parse_native(&self, amount: u64) -> Result<f64, SolWalletErrors> {
+    pub fn parse_native(&self, amount: u64) -> Result<f64, SolErrors> {
         Ok((amount as f64) / 1.0e9)
     }
 
     /// Converts a human-readable amount of the SPL token `mint` to raw token units (`u64`),
     /// using the decimals of this wallet's token account for that mint.
-    pub async fn format_token(&self, amount: f64, token: &str) -> Result<u64, SolWalletErrors> {
+    pub async fn format_token(&self, amount: f64, token: &str) -> Result<u64, SolErrors> {
         let pubkey = str_to_pubkey(token)?;
         let token_addy = self.get_token_account(&pubkey).await?;
         let acct = self
             .client
             .get_token_account(&token_addy)
             .await?
-            .ok_or(SolWalletErrors::AccountNotFound(token.to_string()))?;
+            .ok_or(SolErrors::TokenAccountNotFound(token.to_string()))?;
 
         let deci = acct.token_amount.decimals;
 
@@ -347,14 +296,14 @@ impl SolWallet {
 
     /// Converts raw units of the SPL token `mint` to a human-readable amount in `f64`, using the
     /// decimals of this wallet's token account for that mint.
-    pub async fn parse_token(&self, amount: u64, token: &str) -> Result<f64, SolWalletErrors> {
+    pub async fn parse_token(&self, amount: u64, token: &str) -> Result<f64, SolErrors> {
         let pubkey = str_to_pubkey(token)?;
         let token_addy = self.get_token_account(&pubkey).await?;
         let acct = self
             .client
             .get_token_account(&token_addy)
             .await?
-            .ok_or(SolWalletErrors::AccountNotFound(token.to_string()))?;
+            .ok_or(SolErrors::TokenAccountNotFound(token.to_string()))?;
 
         let deci = acct.token_amount.decimals;
 
@@ -363,7 +312,7 @@ impl SolWallet {
 
     /// Transfers nearly the entire SOL balance to `to`, keeping `0.000005` SOL back for the
     /// transaction fee.
-    pub async fn close(&self, to: &str) -> Result<(), SolWalletErrors> {
+    pub async fn close(&self, to: &str) -> Result<(), SolErrors> {
         let bal = self.balance().await?;
 
         // Subtract fee
@@ -375,7 +324,7 @@ impl SolWallet {
     }
 
     /// Fetches the wallet's SOL balance as an `f64`.
-    pub async fn balance(&self) -> Result<f64, SolWalletErrors> {
+    pub async fn balance(&self) -> Result<f64, SolErrors> {
         let balance = self.client.get_balance(&self.pubkey).await?;
         let bal = (balance as f64) / 1e9;
 
@@ -383,7 +332,7 @@ impl SolWallet {
     }
 
     /// Transfers `amount` SOL to `to` and returns the confirmed transaction receipt.
-    pub async fn transfer(&self, to: &str, amount: f64) -> Result<SolTxnReceipt, SolWalletErrors> {
+    pub async fn transfer(&self, to: &str, amount: f64) -> Result<SolTxnReceipt, SolErrors> {
         let kp = self.get_keypair()?;
         let to_pubkey = str_to_pubkey(to)?;
         let lamp = self.format_native(amount)?;
@@ -401,7 +350,7 @@ impl SolWallet {
 
     /// Fetches the wallet's balance of the SPL token `mint` as an `f64`, returning `0.0` when
     /// the wallet has no token account for that mint.
-    pub async fn token_balance(&self, mint: &str) -> Result<f64, SolWalletErrors> {
+    pub async fn token_balance(&self, mint: &str) -> Result<f64, SolErrors> {
         let mint_pubkey = str_to_pubkey(mint)?;
         let addy = self.get_token_account(&mint_pubkey).await?;
 
@@ -414,11 +363,7 @@ impl SolWallet {
 
     /// Burns `amount` of the SPL token `mint` from the wallet's token account and returns the
     /// confirmed transaction receipt.
-    pub async fn burn_token(
-        &self,
-        mint: &str,
-        amount: f64,
-    ) -> Result<SolTxnReceipt, SolWalletErrors> {
+    pub async fn burn_token(&self, mint: &str, amount: f64) -> Result<SolTxnReceipt, SolErrors> {
         let kp = self.get_keypair()?;
         let mint_pubkey = str_to_pubkey(mint)?;
         let owner = self.client.get_account(&mint_pubkey).await?.owner;
@@ -455,7 +400,7 @@ impl SolWallet {
         mint: &str,
         amount: f64,
         to: &str,
-    ) -> Result<SolTxnReceipt, SolWalletErrors> {
+    ) -> Result<SolTxnReceipt, SolErrors> {
         let kp = self.get_keypair()?;
         let to_pubkey = str_to_pubkey(to)?;
         let mint_pubkey = str_to_pubkey(mint)?;
@@ -469,7 +414,7 @@ impl SolWallet {
         let accounts =
             self.client.get_token_accounts_by_owner(&to_pubkey, Mint(mint_pubkey)).await?;
 
-        let token = accounts.first().ok_or(SolWalletErrors::AccountNotFound(mint.to_string()))?;
+        let token = accounts.first().ok_or(SolErrors::TokenAccountNotFound(mint.to_string()))?;
         let destination = str_to_pubkey(&token.pubkey)?;
 
         let instruction = Instruction {
@@ -495,7 +440,7 @@ impl SolWallet {
 
     /// Transfers the wallet's entire balance of the SPL token `mint` to `to`, then closes the
     /// wallet's token account for that mint.
-    pub async fn transfer_all_tokens(&self, mint: &str, to: &str) -> Result<(), SolWalletErrors> {
+    pub async fn transfer_all_tokens(&self, mint: &str, to: &str) -> Result<(), SolErrors> {
         let amount = self.token_balance(mint).await?;
 
         if amount != 0.0 {
@@ -513,7 +458,7 @@ impl SolWallet {
     pub async fn sign_and_send(
         &self,
         mut txn: VersionedTransaction,
-    ) -> Result<SolTxnReceipt, SolWalletErrors> {
+    ) -> Result<SolTxnReceipt, SolErrors> {
         let kp = self.get_keypair()?;
         let message = txn.message.serialize();
         let signature = kp.sign_message(&message);
@@ -559,16 +504,17 @@ pub struct SolTxnReceipt {
 
 impl SolTxnReceipt {
     /// Fetches the confirmed transaction identified by `sig` and builds a receipt from it.
-    pub async fn new(sig: Signature, client: &RpcClient) -> Result<Self, SolWalletErrors> {
+    pub async fn new(sig: Signature, client: &RpcClient) -> Result<Self, SolErrors> {
         let config = RpcTransactionConfig {
             encoding: Some(UiTransactionEncoding::Json),
             commitment: Some(CommitmentConfig::confirmed()),
             max_supported_transaction_version: Some(0),
+            min_context_slot: None,
         };
 
         let data = client.get_transaction_with_config(&sig, config).await?;
 
-        let meta = data.transaction.meta.ok_or(SolWalletErrors::MissingTransactionMeta)?;
+        let meta = data.transaction.meta.ok_or(SolErrors::MissingTransactionMeta)?;
         let gas_used = (meta.fee as f64) / 1e9;
         let pre_balances = meta.pre_balances.iter().map(|b| (*b as f64) / 1e9).collect();
         let post_balances = meta.post_balances.iter().map(|b| (*b as f64) / 1e9).collect();

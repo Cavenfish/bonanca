@@ -179,6 +179,14 @@ pub enum KeyVaultErrors {
         source: std::io::Error,
     },
 
+    /// Error when trying to persist the tmp file
+    #[error("failed to persist tmpfile: {0}")]
+    PersistError(#[from] tempfile::PersistError),
+
+    /// Error when trying to do some io
+    #[error("IoError: {0}")]
+    IoError(#[from] std::io::Error),
+
     /// JSON serialization or deserialization of a [`keyvault::KeyVault`]
     /// failed. The `serde_json` error is the source.
     #[error("invalid keyvault JSON")]

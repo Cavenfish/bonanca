@@ -6,7 +6,7 @@
 
 use std::{
     collections::HashMap,
-    fs::{self, File},
+    fs::File,
     io::{BufReader, Write},
     path::Path,
 };
@@ -55,15 +55,15 @@ impl KeyVault {
     /// the supported names. Generation and encryption errors from
     /// [`HDkeys::new`] and [`HDkeys::get_keyvault`] are propagated unchanged.
     pub fn new(lang: &str, password: &str) -> Result<(Self, Zeroizing<String>), KeyVaultErrors> {
-        let language = match lang {
-            "English" => Language::English,
-            "Simplified Chinese" => Language::SimplifiedChinese,
-            "Traditional Chinese" => Language::TraditionalChinese,
-            "French" => Language::French,
-            "Italian" => Language::Italian,
-            "Japanese" => Language::Japanese,
-            "Korean" => Language::Korean,
-            "Spanish" => Language::Spanish,
+        let language = match lang.to_lowercase().as_str() {
+            "english" => Language::English,
+            "simplified chinese" => Language::SimplifiedChinese,
+            "traditional chinese" => Language::TraditionalChinese,
+            "french" => Language::French,
+            "italian" => Language::Italian,
+            "japanese" => Language::Japanese,
+            "korean" => Language::Korean,
+            "spanish" => Language::Spanish,
             _ => return Err(KeyVaultErrors::UnsupportedLanguage(lang.to_string())),
         };
 
@@ -170,7 +170,8 @@ impl KeyVault {
     /// Serializes the vault as pretty-printed JSON to `fname`.
     ///
     /// The content is first written to a temporary file in the same directory
-    /// and then renamed, so an existing vault is never left partially written.
+    /// (or cwd if fname.parent returns None) and then renamed, so an
+    /// existing vault is never left partially written.
     ///
     /// # Errors
     ///
@@ -178,7 +179,10 @@ impl KeyVault {
     /// [`KeyVaultErrors::WriteFailed`] with `fname` if the temporary file
     /// cannot be created, written, or renamed into place.
     pub fn write(&self, fname: &Path) -> Result<(), KeyVaultErrors> {
-        let mut tmpfile = NamedTempFile::new()
+        let cwd = std::env::current_dir()?;
+        let parent = fname.parent().unwrap_or(&cwd);
+
+        let mut tmpfile = NamedTempFile::new_in(parent)
             .map_err(|source| KeyVaultErrors::WriteFailed { path: fname.to_path_buf(), source })?;
 
         let content = serde_json::to_string_pretty(&self).map_err(KeyVaultErrors::InvalidJson)?;
@@ -187,8 +191,8 @@ impl KeyVault {
             .write_all(content.as_bytes())
             .map_err(|source| KeyVaultErrors::WriteFailed { path: fname.to_path_buf(), source })?;
 
-        fs::rename(tmpfile.path(), fname)
-            .map_err(|source| KeyVaultErrors::WriteFailed { path: fname.to_path_buf(), source })?;
+        tmpfile.persist(fname)?;
+
         Ok(())
     }
 

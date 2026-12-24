@@ -231,6 +231,67 @@ Get a free API key from [Jupiter](https://jup.ag/):
 
 ---
 
+## Raydium CLMM - Concentrated Liquidity AMM
+
+Raydium CLMM is a concentrated liquidity automated market maker on Solana. The `RaydiumClmm` interface wraps the on-chain Raydium CLMM program instructions and account types generated from its IDL.
+
+### Overview
+
+- **Swaps**: Swap tokens through a CLMM pool
+- **Positions**: Open, increase, decrease, and close concentrated liquidity positions
+- **Limit Orders**: Open, increase, decrease, settle, and close limit orders
+- **Pools and Configs**: Query pool, AMM config, tick array, position, and limit order accounts
+- **Rewards and Admin**: Initialize and collect rewards, update configs, and manage pool status
+
+### Important Note
+
+Raydium CLMM is currently available in **Rust only**. The interface requires direct interaction with the Raydium smart contracts via Anchor.
+
+### Supported Operations (Rust Only)
+
+```rust,ignore
+use bonanca_solana::defi::raydium_clmm::{RaydiumClmm, accounts, args};
+use bonanca_solana::wallet::SolWallet;
+
+#[tokio::main]
+async fn main() -> Result<()> {
+    let wallet = SolWallet::load(
+        [0u8; 32], // private key bytes
+        "https://api.mainnet-beta.solana.com"
+    )?;
+
+    let raydium = RaydiumClmm::new(&wallet);
+
+    // Query a pool state account
+    let pool = raydium.get_pool_state("POOL_STATE_ADDRESS").await?;
+    println!("Current tick: {}", pool.tick_current);
+    println!("Liquidity: {}", pool.liquidity);
+
+    // Fetch a personal position
+    let position = raydium.get_personal_position("POSITION_ADDRESS").await?;
+    println!("Position liquidity: {}", position.liquidity);
+
+    // Swap tokens
+    let swap_accounts = accounts::Swap {
+        payer: wallet.pubkey,
+        // pool and token accounts
+        ..Default::default()
+    };
+    let swap_args = args::Swap {
+        amount: 1_000_000,
+        other_amount_threshold: 0,
+        sqrt_price_limit_x64: 0,
+        is_base_input: true,
+    };
+    let receipt = raydium.swap(swap_accounts, swap_args).await?;
+    println!("Swap transaction: {}", receipt.hash);
+
+    Ok(())
+}
+```
+
+---
+
 ## Kamino - Yield Optimization Vaults
 
 Kamino is a vault protocol on Solana that optimizes yield strategies by allocating assets across multiple lending markets. Kamino vaults provide automated yield farming and lending strategies.

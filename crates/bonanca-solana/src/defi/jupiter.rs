@@ -5,12 +5,14 @@ use bincode::deserialize;
 use bonanca_api_lib::defi::jupiter::{
     JupEarnInput, JupLimitOrder, JupLimitParams, JupiterApi, JupiterLendMarket, JupiterSwapQuote,
 };
-use bonanca_wallets::wallets::solana::{SolTxnReceipt, SolWallet};
-use solana_sdk::transaction::VersionedTransaction;
+use solana_client::rpc_response::transaction::versioned::VersionedTransaction;
 
-use crate::errors::SolErrors;
+use crate::{
+    errors::SolErrors,
+    wallet::{SolTxnReceipt, SolWallet},
+};
 
-fn make_txn(encoded_txn: String) -> Result<VersionedTransaction> {
+fn make_txn(encoded_txn: String) -> Result<VersionedTransaction, SolErrors> {
     let swap_tx_bytes = STANDARD.decode(encoded_txn).expect("Failed to decode base64 transaction");
 
     let txn: VersionedTransaction = deserialize(&swap_tx_bytes).unwrap();
@@ -44,7 +46,7 @@ impl Jupiter {
         amount: f64,
     ) -> Result<JupiterSwapQuote, SolErrors> {
         let big_amount = wallet.format_token(amount, sell).await?;
-        self.api.get_swap_quote(sell, buy, big_amount).await
+        Ok(self.api.get_swap_quote(sell, buy, big_amount).await?)
     }
 
     pub async fn swap(
@@ -146,7 +148,7 @@ impl Jupiter {
     }
 
     pub async fn get_lendable_tokens(&self) -> Result<Vec<JupiterLendMarket>, SolErrors> {
-        self.api.get_lendable_tokens().await
+        Ok(self.api.get_lendable_tokens().await?)
     }
 
     pub async fn deposit(

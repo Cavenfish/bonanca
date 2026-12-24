@@ -1,16 +1,11 @@
 use std::{rc::Rc, str::FromStr};
 
-use anchor_client::{
-    Client, Cluster,
-    solana_sdk::{
-        commitment_config::CommitmentConfig, pubkey::Pubkey, signature::Keypair,
-        signer::SeedDerivable,
-    },
-};
-use anchor_lang::prelude::*;
-use anyhow::Result;
+use anchor_client::{Client, Cluster};
+use anchor_lang::program::declare_program;
 use bonanca_api_lib::defi::kamino::{KVaultInfo, KVaultPosition, KaminoApi};
-use bonanca_wallets::wallets::solana::SolWallet;
+use solana_sdk::{pubkey::Pubkey, signature::Keypair, signer::SeedDerivable};
+
+use crate::{errors::SolErrors, wallet::SolWallet};
 
 const SYSVAR: Pubkey = Pubkey::from_str_const("Sysvar1nstructions1111111111111111111111111");
 const TOKEN_ID: Pubkey = Pubkey::from_str_const("TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA");
@@ -30,7 +25,7 @@ use kvault::{
 // This only exists to solve the dependency mismatch between Anchor
 // and solana_sdk. If Anchor updates to solana_sdk v3 then this can
 // go away.
-async fn get_v2_ata(wallet: &SolWallet, mint: &str) -> Result<Pubkey> {
+async fn get_v2_ata(wallet: &SolWallet, mint: &str) -> Result<Pubkey, SolErrors> {
     let v3 = wallet.get_ata(mint).await?;
     let v2 = Pubkey::from_str(&v3.to_string())?;
 
@@ -47,8 +42,8 @@ impl Kamino {
         Self { api }
     }
 
-    pub async fn get_vaults(&self) -> Result<Vec<KVaultInfo>> {
-        self.api.get_all_kvaults().await
+    pub async fn get_vaults(&self) -> Result<Vec<KVaultInfo>, SolErrors> {
+        Ok(self.api.get_all_kvaults().await?)
     }
 
     pub async fn get_vault_data_by_name(&self, name: &str) -> Result<KVaultInfo> {

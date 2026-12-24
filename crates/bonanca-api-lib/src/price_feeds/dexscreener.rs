@@ -1,9 +1,10 @@
 //! `DexScreener` API client and trading pair response types.
 
-use anyhow::Result;
 use reqwest::Client;
 use serde::Deserialize;
 use serde_with::{DisplayFromStr, serde_as};
+
+use crate::Result;
 
 /// Client for the `DexScreener` REST API.
 pub struct DexScreenerApi {

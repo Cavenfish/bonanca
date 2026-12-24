@@ -1,9 +1,10 @@
 //! Aave V3 GraphQL API client and reserve data types.
 
 use alloy_primitives::{Address, ChainId, address};
-use anyhow::Result;
 use graphql_client::{GraphQLQuery, Response};
 use reqwest::Client;
+
+use crate::{ApiErrors, Result};
 
 /// GraphQL query for fetching a single Aave V3 market by pool address and chain ID.
 #[derive(GraphQLQuery)]
@@ -74,7 +75,7 @@ impl AaveV3Api {
             59144 => address!("0xc47b8C00b0f69a36fa203Ffeac0334874574a8Ac"),
             // Scroll
             534352 => address!("0x11fCfe756c05AD438e312a7fd934381537D3cFfe"),
-            _ => Err(anyhow::anyhow!("Unsupported chain ID"))?,
+            _ => return Err(ApiErrors::UnsupportedChainId(chain_id)),
         };
 
         Ok(addy)

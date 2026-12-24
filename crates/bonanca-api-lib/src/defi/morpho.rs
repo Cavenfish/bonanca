@@ -1,9 +1,10 @@
 //! Morpho GraphQL API client and vault/user query types.
 
 use alloy_primitives::Address;
-use anyhow::Result;
 use graphql_client::{GraphQLQuery, Response};
 use reqwest::Client;
+
+use crate::Result;
 
 /// GraphQL query for fetching Morpho vaults (V1) filtered by asset and chain.
 #[derive(GraphQLQuery)]

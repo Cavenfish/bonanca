@@ -1,8 +1,9 @@
 //! 0x Swap API v2 client and quote types.
 
-use anyhow::Result;
 use reqwest::Client;
 use serde::Deserialize;
+
+use crate::Result;
 
 /// Client for the 0x Swap API v2.
 pub struct ZeroXApi {

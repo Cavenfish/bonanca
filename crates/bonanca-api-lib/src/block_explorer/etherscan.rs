@@ -2,9 +2,10 @@
 
 use core::panic;
 
-use anyhow::Result;
 use reqwest::Client;
 use serde::Deserialize;
+
+use crate::Result;
 
 /// Client for the Etherscan V2 account transaction history endpoints.
 pub struct EtherscanApi {

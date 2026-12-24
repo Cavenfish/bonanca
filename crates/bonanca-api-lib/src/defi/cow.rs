@@ -1,10 +1,11 @@
 //! `CoW` Protocol Order Book API client and order types.
 
 use alloy_primitives::U256;
-use anyhow::Result;
 use reqwest::Client;
 use serde::{Deserialize, Serialize};
 use serde_with::{DisplayFromStr, serde_as};
+
+use crate::Result;
 
 /// Client for the `CoW` Protocol Order Book API.
 pub struct CowApi {

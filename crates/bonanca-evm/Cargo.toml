@@ -1,0 +1,11 @@
+[package]
+name = "bonanca-evm"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+alloy = "2.0.4"
+alloy-primitives = "1.5.7"
+bonanca-api-lib = { path = "../bonanca-api-lib" }
+bonanca-keyvault.workspace = true
+thiserror.workspace = true

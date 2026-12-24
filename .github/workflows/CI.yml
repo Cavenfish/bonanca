@@ -20,4 +20,4 @@ jobs:
       - name: Cache cargo registry
         uses: actions/cache@v3
       - name: Test with cargo
-        run: cargo test --workspace --verbose
+        run: cargo test --workspace

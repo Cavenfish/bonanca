@@ -42,6 +42,25 @@ use std::path::PathBuf;
 
 use thiserror::Error;
 
+/// Trait for building child keypairs from keyvault seed
+pub trait HdWallet<T, U, E> {
+    /// Builds a child keypair after getting seed from keyvault
+    fn get_child_keypair(&self, child: U) -> Result<T, E>;
+}
+
+/// Trait for constructing a view-only HD wallet from a `KeyVault` and child derivation path or
+/// index.
+pub trait HdWalletView<T, U, E>: Sized {
+    /// Views a child address from a `KeyVault` in read-only mode.
+    fn view(value: T, rpc: &str, child: U) -> Result<Self, E>;
+}
+
+/// Trait for loading an HD wallet with signing capabilities from an encrypted `KeyVault`.
+pub trait HdWalletLoad<T, U, E>: Sized {
+    /// Loads and decrypts a child wallet with signing capabilities using the given password.
+    fn load(value: T, rpc: &str, child: U, password: &str) -> Result<Self, E>;
+}
+
 /// Errors produced while creating, decrypting, deriving from, or persisting a
 /// [`keyvault::KeyVault`].
 #[derive(Error, Debug)]

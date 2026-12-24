@@ -22,7 +22,7 @@ fix them, but some might still be out there.
 
 ## Getting Started
 
-To get started with Bonança, follow the instructions in the [Installation](./install.md) guide. Once installed, you can create and manage a wallet with a `KeyVault`, described in the [KeyVault](./keyvault.md) section.
+To get started with Bonança, follow the instructions in the [Installation](./install.md) guide. Once installed, you can create and manage a wallet with a `KeyVault`, described in the [KeyVault](./keyvault.md) section. For EVM chains, see the [EVM](./evm/index.md) documentation. For Solana, see the [Solana](./solana/index.md) documentation.
 
 ## About The Name
 

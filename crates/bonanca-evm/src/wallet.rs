@@ -150,7 +150,7 @@ impl EvmWallet {
         Ok(Self { signer: None, client, pubkey })
     }
 
-    fn load(pkey: [u8; 32], rpc: &str) -> Result<Self, EvmErrors> {
+    pub fn load(pkey: [u8; 32], rpc: &str) -> Result<Self, EvmErrors> {
         let key_bytes = FixedBytes::new(pkey);
         let signer =
             PrivateKeySigner::from_bytes(&key_bytes).map_err(|_| EvmErrors::InvalidPrivateKey)?;

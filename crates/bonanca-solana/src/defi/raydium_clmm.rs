@@ -35,13 +35,11 @@ pub struct RaydiumClmm<'a> {
 
 impl<'a> RaydiumClmm<'a> {
     /// Creates a new [`RaydiumClmm`] client for `wallet`.
-    #[must_use]
     pub fn new(wallet: &'a SolWallet) -> Self {
         Self { wallet }
     }
 
     /// Returns the Raydium CLMM program ID.
-    #[must_use]
     pub fn program_id(&self) -> Pubkey {
         raydium_clmm::ID
     }

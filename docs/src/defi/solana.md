@@ -231,6 +231,66 @@ Get a free API key from [Jupiter](https://jup.ag/):
 
 ---
 
+## Meteora DLMM - Dynamic Liquidity Market Maker
+
+Meteora DLMM is a dynamic liquidity market maker on Solana. The `MeteoraDlmm` interface wraps the on-chain Meteora DLMM program instructions and account types generated from its IDL.
+
+### Overview
+
+- **Swaps**: Swap tokens through DLMM pools
+- **Liquidity**: Add and remove liquidity, open and close positions, and lock positions
+- **Limit Orders**: Open, cancel, and close limit orders
+- **Pools and Configs**: Initialize pools, tick arrays, rewards, and query pool, position, oracle, and config accounts
+- **Fees and Rewards**: Claim fees, partner fees, protocol fees, rewards, and update pool settings
+
+### Important Note
+
+Meteora DLMM is currently available in **Rust only**. The interface requires direct interaction with the Meteora smart contracts via Anchor.
+
+### Supported Operations (Rust Only)
+
+```rust,ignore
+use bonanca_solana::defi::meteora_dlmm::{
+    MeteoraDlmm, RemainingAccountsInfo, SwapParameters, accounts, args,
+};
+use bonanca_solana::wallet::SolWallet;
+
+#[tokio::main]
+async fn main() -> Result<()> {
+    let wallet = SolWallet::load(
+        [0u8; 32], // private key bytes
+        "https://api.mainnet-beta.solana.com"
+    )?;
+
+    let dlmm = MeteoraDlmm::new(&wallet);
+
+    // Query a pool account
+    let pool = dlmm.get_pool("POOL_ADDRESS").await?;
+    println!("Current tick: {}", pool.tick_current_id);
+    println!("Active liquidity: {}", pool.liquidity);
+
+    // Swap tokens through the pool
+    let swap_accounts = accounts::Swap {
+        user: wallet.pubkey,
+        // pool and token accounts
+        ..Default::default()
+    };
+    let swap_args = args::Swap {
+        parameters: SwapParameters {
+            input_amount: 1_000_000,
+            minimum_output_amount: 0,
+        },
+        remaining_accounts_info: RemainingAccountsInfo { slices: vec![] },
+    };
+    let receipt = dlmm.swap(swap_accounts, swap_args).await?;
+    println!("Swap transaction: {}", receipt.hash);
+
+    Ok(())
+}
+```
+
+---
+
 ## Raydium CLMM - Concentrated Liquidity AMM
 
 Raydium CLMM is a concentrated liquidity automated market maker on Solana. The `RaydiumClmm` interface wraps the on-chain Raydium CLMM program instructions and account types generated from its IDL.
@@ -284,6 +344,64 @@ async fn main() -> Result<()> {
         is_base_input: true,
     };
     let receipt = raydium.swap(swap_accounts, swap_args).await?;
+    println!("Swap transaction: {}", receipt.hash);
+
+    Ok(())
+}
+```
+
+---
+
+## Raydium CPMM - Constant Product AMM
+
+Raydium CPMM is a constant product automated market maker on Solana. The `RaydiumCpmm` interface wraps the on-chain Raydium CPMM program instructions and account types generated from its IDL.
+
+### Overview
+
+- **Swaps**: Swap tokens with fixed input or fixed output amounts
+- **Liquidity**: Deposit into and withdraw from pools
+- **Pools**: Initialize pools and query pool, observation, permission, and AMM config accounts
+- **Fees and Admin**: Collect creator, fund, and protocol fees, and update configs or pool status
+
+### Important Note
+
+Raydium CPMM is currently available in **Rust only**. The interface requires direct interaction with the Raydium smart contracts via Anchor.
+
+### Supported Operations (Rust Only)
+
+```rust,ignore
+use bonanca_solana::defi::raydium_cpmm::{RaydiumCpmm, accounts, args};
+use bonanca_solana::wallet::SolWallet;
+
+#[tokio::main]
+async fn main() -> Result<()> {
+    let wallet = SolWallet::load(
+        [0u8; 32], // private key bytes
+        "https://api.mainnet-beta.solana.com"
+    )?;
+
+    let raydium = RaydiumCpmm::new(&wallet);
+
+    // Query a pool state account
+    let pool = raydium.get_pool_state("POOL_STATE_ADDRESS").await?;
+    println!("Pool status: {}", pool.status);
+    println!("LP supply: {}", pool.lp_supply);
+
+    // Query an AMM config account
+    let config = raydium.get_amm_config("AMM_CONFIG_ADDRESS").await?;
+    println!("Trade fee rate: {}", config.trade_fee_rate);
+
+    // Swap tokens with a fixed input amount
+    let swap_accounts = accounts::SwapBaseInput {
+        payer: wallet.pubkey,
+        // pool and token accounts
+        ..Default::default()
+    };
+    let swap_args = args::SwapBaseInput {
+        amount_in: 1_000_000,
+        minimum_amount_out: 0,
+    };
+    let receipt = raydium.swap_base_input(swap_accounts, swap_args).await?;
     println!("Swap transaction: {}", receipt.hash);
 
     Ok(())

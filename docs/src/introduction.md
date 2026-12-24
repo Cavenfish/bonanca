@@ -12,7 +12,7 @@ Bonança is fully free and completely open source. You can find the source code 
 - Create and manage wallets using secure `KeyVaults`.
 - Connect to multiple blockchains (e.g., Solana, EVM-compatible chains).
 - Integrate with various exchanges and oracles for trading and price data.
-- Python wrapper
+- Optional `evm`, `solana`, and `oracle` feature flags to enable only the integrations you need.
 
 ## Disclaimer
 
@@ -22,7 +22,7 @@ fix them, but some might still be out there.
 
 ## Getting Started
 
-To get started with Bonança, follow the instructions in the [Installation](./install.md) guide. Once installed, you can create a wallet by following the steps in the [Create Account](./create.md) section. After setting up your wallet, you can manage your index fund using the instructions provided in the [Manage Index Fund](./manage_index.md) documentation.
+To get started with Bonança, follow the instructions in the [Installation](./install.md) guide. Once installed, you can create and manage a wallet with a `KeyVault`, described in the [KeyVault](./keyvault.md) section.
 
 ## About The Name
 

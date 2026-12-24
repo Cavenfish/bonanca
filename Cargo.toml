@@ -19,12 +19,9 @@ thiserror = "2.0.21"
 tokio = { version = "1.52.2", features = ["full"] }
 
 [features]
-defi = ["dep:bonanca-defi"]
 oracle = ["dep:bonanca-oracle"]
 
 [dependencies]
-bonanca-defi = { path = "./crates/bonanca-defi", optional = true }
 bonanca-keyvault.workspace = true
 bonanca-oracle = { path = "./crates/bonanca-oracle", optional = true }
-bonanca-wallets = { path = "./crates/bonanca-wallets" }
 tokio.workspace = true

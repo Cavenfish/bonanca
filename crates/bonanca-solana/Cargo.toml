@@ -1,0 +1,12 @@
+[package]
+name = "bonanca-solana"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+anchor-client = { version = "0.32.1", features = ["async"] }
+anchor-lang = "0.32.1"
+bonanca-api-lib = { path = "../bonanca-api-lib" }
+bonanca-keyvault.workspace = true
+solana-sdk = "3.0.0"
+thiserror.workspace = true

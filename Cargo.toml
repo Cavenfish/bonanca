@@ -20,3 +20,5 @@ oracle = ["dep:bonanca-oracle"]
 [dependencies]
 bonanca-keyvault.workspace = true
 bonanca-oracle = { path = "./crates/bonanca-oracle", optional = true }
+bonanca-evm = { path = "./crates/bonanca-evm" }
+bonanca-solana = { path = "./crates/bonanca-solana" }

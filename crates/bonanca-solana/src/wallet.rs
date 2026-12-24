@@ -24,11 +24,6 @@ use solana_sdk::{
 use solana_system_interface::instruction::transfer;
 use thiserror::Error;
 
-use crate::{
-    GeneralWalletErrors, HdWalletLoad, HdWalletView, HdWallets, WalletErrors, WalletLoad,
-    WalletView,
-};
-
 impl From<ParsePubkeyError> for WalletErrors {
     fn from(err: ParsePubkeyError) -> Self {
         Self::Sol(SolWalletErrors::InvalidPubkey(err))

@@ -3,7 +3,7 @@
     <head>
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
-        <title>EVM Wallet - Bonança Documentation</title>
+        <title>DexScreener - Bonança Documentation</title>
 
 
         <!-- Custom HTML head -->
@@ -175,78 +175,145 @@
 
                 <div id="content" class="content">
                     <main>
-                        <h1 id="evm-wallet"><a class="header" href="#evm-wallet">EVM Wallet</a></h1>
-<p>To interact with an EVM-compatible wallet using <code>bonanca</code> you can use
-the <code>EvmWallet</code> struct.</p>
-<h2 id="parse-and-format-decimals"><a class="header" href="#parse-and-format-decimals">Parse and Format Decimals</a></h2>
-<p>You can use the <code>parse_decimals</code> and <code>format_decimals</code> methods to convert between
-the raw integer representation of token amounts and the human-readable decimal format.</p>
-<h4 id="rust"><a class="header" href="#rust">Rust</a></h4>
-<pre><code class="language-rust ignore">// Format a float into a big int
-let big_amount = wallet.format_native(2.5); // Native (ETH, POL, ...) only
-let big_amount_token = wallet.format_token(14.2, "TOKEN_ADDRESS"); // Any token
+                        <h1 id="dexscreener"><a class="header" href="#dexscreener">DexScreener</a></h1>
+<p><code>DexScreener</code> is an async client for the DexScreener API. It looks up market
+data for a specific pair, searches pairs by query, or lists all pairs for a
+token on a chain.</p>
+<pre><code class="language-rust ignore">use bonanca::oracle::DexScreener;</code></pre>
+<p>Base URL: <code>https://api.dexscreener.com</code>. No API key is required.</p>
+<h2 id="constructor"><a class="header" href="#constructor">Constructor</a></h2>
+<pre><code class="language-rust ignore">DexScreener::new() -&gt; DexScreener</code></pre>
+<p>The constructor is infallible. API and missing-data errors surface from the
+async methods.</p>
+<pre><code class="language-rust ignore">let dex = DexScreener::new();</code></pre>
+<h2 id="methods"><a class="header" href="#methods">Methods</a></h2>
+<p>All methods are <code>async</code> and return <code>Result&lt;_, OracleErrors&gt;</code>.</p>
+<div class="table-wrapper"><table><thead><tr><th>Method</th><th>Returns</th><th>Endpoint</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>get_pair_data(&amp;self, chain: &amp;str, pair: &amp;str)</code></td><td><code>DexScreenerPairData</code></td><td><code>/latest/dex/pairs/{chain}/{pair}</code></td><td>Fetches market data for a liquidity pair.</td></tr>
+<tr><td><code>get_pairs_from_query(&amp;self, query: &amp;str)</code></td><td><code>Vec&lt;DexScreenerPairData&gt;</code></td><td><code>/latest/dex/search?q={query}</code></td><td>Searches pairs by symbol, name, or address.</td></tr>
+<tr><td><code>get_token_pairs(&amp;self, chain: &amp;str, token: &amp;str)</code></td><td><code>Vec&lt;DexScreenerPairData&gt;</code></td><td><code>/token-pairs/v1/{chain}/{token}</code></td><td>Lists all liquidity pairs for <code>token</code> on <code>chain</code>.</td></tr>
+</tbody></table>
+</div>
+<h3 id="arguments-and-error-behavior"><a class="header" href="#arguments-and-error-behavior">Arguments and error behavior</a></h3>
+<ul>
+<li><code>chain</code> is a DexScreener chain slug such as <code>"solana"</code>, <code>"ethereum"</code>, or
+<code>"base"</code>.</li>
+<li><code>pair</code> is the on-chain pool/pair address.</li>
+<li><code>token</code> is the on-chain token address.</li>
+<li><code>query</code> is a search string (symbol, token name, or address).</li>
+<li><code>get_pair_data</code> returns <code>OracleErrors::MissingData("pair not found: {chain}/{pair}")</code>
+when the response has no <code>pair</code>.</li>
+<li><code>get_pairs_from_query</code> returns
+<code>OracleErrors::MissingData("no pairs found for: {query}")</code> when the response
+has no <code>pairs</code> field (as opposed to an empty <code>pairs</code> list).</li>
+<li><code>get_token_pairs</code> returns the <code>Vec</code> directly and does not convert an empty
+list into <code>MissingData</code>.</li>
+<li>HTTP request and decoding failures are returned as
+<code>OracleErrors::ApiRequest</code>.</li>
+</ul>
+<h3 id="dexscreenerpairdata"><a class="header" href="#dexscreenerpairdata"><code>DexScreenerPairData</code></a></h3>
+<p><code>DexScreenerPairData</code> comes from <code>bonanca-api-lib</code> and is not re-exported by
+<code>bonanca::oracle</code>. Key fields:</p>
+<div class="table-wrapper"><table><thead><tr><th>Field</th><th>Type</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><code>chain_id</code></td><td><code>String</code></td><td>Chain identifier.</td></tr>
+<tr><td><code>dex_id</code></td><td><code>String</code></td><td>DEX identifier (for example <code>"uniswap"</code> or <code>"raydium"</code>).</td></tr>
+<tr><td><code>url</code></td><td><code>String</code></td><td>Canonical DexScreener page URL for the pair.</td></tr>
+<tr><td><code>pair_address</code></td><td><code>String</code></td><td>On-chain pair/pool address.</td></tr>
+<tr><td><code>labels</code></td><td><code>Option&lt;Vec&lt;String&gt;&gt;</code></td><td>Optional pool labels/fee-tier tags.</td></tr>
+<tr><td><code>base_token</code>, <code>quote_token</code></td><td><code>Token</code></td><td>Token metadata (<code>address</code>, <code>name</code>, <code>symbol</code>).</td></tr>
+<tr><td><code>price_native</code></td><td><code>f64</code></td><td>Base token price in quote token units.</td></tr>
+<tr><td><code>price_usd</code></td><td><code>f64</code></td><td>Base token price in USD.</td></tr>
+<tr><td><code>txns</code></td><td><code>Txns</code></td><td>Buy/sell counts for <code>m5</code>, <code>h1</code>, <code>h6</code>, <code>h24</code>.</td></tr>
+<tr><td><code>volume</code></td><td><code>Volume</code></td><td>USD volume for <code>m5</code>, <code>h1</code>, <code>h6</code>, <code>h24</code>.</td></tr>
+<tr><td><code>price_change</code></td><td><code>PriceChange</code></td><td>Percentage price change for <code>m5</code>, <code>h1</code>, <code>h6</code>, <code>h24</code>.</td></tr>
+<tr><td><code>liquidity</code></td><td><code>Option&lt;Liquidity&gt;</code></td><td>USD/base/quote liquidity, if reported.</td></tr>
+<tr><td><code>fdv</code></td><td><code>f64</code></td><td>Fully diluted valuation in USD.</td></tr>
+<tr><td><code>market_cap</code></td><td><code>f64</code></td><td>Market capitalization in USD.</td></tr>
+<tr><td><code>pair_created_at</code></td><td><code>Option&lt;u64&gt;</code></td><td>Pair creation time in Unix milliseconds.</td></tr>
+<tr><td><code>info</code></td><td><code>Option&lt;Info&gt;</code></td><td>Optional links/social metadata.</td></tr>
+<tr><td><code>boosts</code></td><td><code>Option&lt;Boosts&gt;</code></td><td>Optional boost metadata.</td></tr>
+</tbody></table>
+</div>
+<h2 id="examples"><a class="header" href="#examples">Examples</a></h2>
+<h3 id="fetch-a-pair-and-print-prices"><a class="header" href="#fetch-a-pair-and-print-prices">Fetch a pair and print prices</a></h3>
+<pre><code class="language-rust ignore">use bonanca::oracle::DexScreener;
 
-// Parse a big int number into a float
-let x0 = wallet.parse_native(big_amount); // Native (ETH, POL, ...) only
-let x1 = wallet.parse_token(big_amount_token, "TOKEN_ADDRESS"); // Any token</code></pre>
-<h4 id="python"><a class="header" href="#python">Python</a></h4>
-<pre><code class="language-python"># Format a float into a big int
-big_amount = wallet.format_native(2.5)# Native (ETH, POL, ...) only
-big_amount_token = wallet.format_token(14.2, "TOKEN_ADDRESS")# Any token
+let dex = DexScreener::new();
 
-# Parse a big int number into a float
-x0 = wallet.parse_native(big_amount)# Native (ETH, POL, ...) only
-x1 = wallet.parse_token(big_amount_token, "TOKEN_ADDRESS")# Any token
-</code></pre>
-<h2 id="balances"><a class="header" href="#balances">Balances</a></h2>
-<p>Bonança provides methods to check native and token balances in your wallet. You can use the <code>balance</code> method to retrieve the native balance and the <code>token_balance</code> method for tokens.</p>
-<h4 id="rust-1"><a class="header" href="#rust-1">Rust</a></h4>
-<pre><code class="language-rust ignore">// Get native balance (as float)
-let nat_bal = wallet.balance().await?;
+let pair = dex
+    .get_pair_data(
+        "ethereum",
+        "0x0000000000000000000000000000000000000000", // replace with pair address
+    )
+    .await?;
 
-// Get token balance (as float)
-let tkn_bal = wallet.token_balance("TOKEN_ADDRESS").await?;</code></pre>
-<h4 id="python-1"><a class="header" href="#python-1">Python</a></h4>
-<pre><code class="language-python">sol_bal = wallet.balance()
-spl_bal = wallet.token_balance("TOKEN_ADDRESS")
-</code></pre>
-<h2 id="token-approvals"><a class="header" href="#token-approvals">Token Approvals</a></h2>
-<p>To approve an address for spending your tokens you can use the
-<code>approve_token_spending</code> method.</p>
-<h4 id="rust-2"><a class="header" href="#rust-2">Rust</a></h4>
-<pre><code class="language-rust ignore">// Approve 2.05 tokens to be spent by spender address
-wallet.approve_token_spending("TOKEN_ADDRESS","SPENDER_ADDRESS", 2.05).await?;</code></pre>
-<h4 id="python-2"><a class="header" href="#python-2">Python</a></h4>
-<pre><code class="language-python">wallet.approve_token_spending("TOKEN_ADDRESS","SPENDER_ADDRESS", 2.05)
-</code></pre>
-<h2 id="transfers"><a class="header" href="#transfers">Transfers</a></h2>
-<p>For native transfers you can use the <code>transfer</code> method, and <code>token_transfer</code> for
-tokens. For native transfers, specify the recipient's public key and the amount
-as a decimal value. For token transfers, specify the recipient's token
-account, the token address, and the amount in decimal value.</p>
-<h4 id="rust-3"><a class="header" href="#rust-3">Rust</a></h4>
-<pre><code class="language-rust ignore">// Transfer 2.5 native
-let receipt = wallet.transfer(2.5, "TO_ADDRESS").await?;
+println!(
+    "{}: {} / {} price_usd={} liquidity_usd={:?}",
+    pair.dex_id,
+    pair.base_token.symbol,
+    pair.quote_token.symbol,
+    pair.price_usd,
+    pair.liquidity.as_ref().map(|l| l.usd)
+);</code></pre>
+<h3 id="search-and-list-token-pairs"><a class="header" href="#search-and-list-token-pairs">Search and list token pairs</a></h3>
+<pre><code class="language-rust ignore">use bonanca::oracle::DexScreener;
 
-// Transfer 2.5 token
-let receipt2 = wallet.token_transfer("TOKEN_ADDRESS", 2.5, "TO_ADDRESS").await?;</code></pre>
-<h4 id="python-3"><a class="header" href="#python-3">Python</a></h4>
-<pre><code class="language-python"># Transfer 2.5 native
-receipt = wallet.transfer(2.5, "TO_ADDRESS")
+let dex = DexScreener::new();
 
-# Transfer 2.5 token
-receipt2 = wallet.token_transfer("TOKEN_ADDRESS", 2.5, "TO_ADDRESS")
-</code></pre>
+let matches = dex.get_pairs_from_query("SOL/USDC").await?;
+println!("found {} matching pairs", matches.len());
+
+let pairs = dex
+    .get_token_pairs(
+        "solana",
+        "So11111111111111111111111111111111111111112", // WSOL mint
+    )
+    .await?;
+
+for pair in &amp;pairs {
+    println!(
+        "{} {}: price_usd={} liquidity={:?}",
+        pair.dex_id,
+        pair.pair_address,
+        pair.price_usd,
+        pair.liquidity.as_ref().map(|l| l.usd)
+    );
+}</code></pre>
+<h3 id="handle-missing-pair-data"><a class="header" href="#handle-missing-pair-data">Handle missing pair data</a></h3>
+<pre><code class="language-rust ignore">use bonanca::oracle::DexScreener;
+use bonanca_oracle::OracleErrors;
+
+let dex = DexScreener::new();
+
+match dex.get_pair_data("ethereum", "0x0000000000000000000000000000000000000000").await {
+    Ok(pair) =&gt; println!("price = ${}", pair.price_usd),
+    Err(OracleErrors::MissingData(msg)) =&gt; eprintln!("pair not found: {msg}"),
+    Err(OracleErrors::ApiRequest { source }) =&gt; eprintln!("request failed: {source}"),
+    Err(other) =&gt; eprintln!("oracle error: {other}"),
+}</code></pre>
+<h2 id="notes-and-pitfalls"><a class="header" href="#notes-and-pitfalls">Notes and pitfalls</a></h2>
+<ul>
+<li><code>get_pair_data</code> and <code>get_pairs_from_query</code> turn an absent <code>pair</code>/<code>pairs</code>
+field into <code>OracleErrors::MissingData</code>, but <code>get_token_pairs</code> returns an
+empty vector when there are no pairs.</li>
+<li>Pair data is market data reported by DexScreener; verify <code>chain_id</code>,
+<code>pair_address</code>, and token addresses before using it in trading logic.</li>
+<li>Liquidity, <code>info</code>, <code>boosts</code>, labels, and some time-window fields are
+optional. Handle <code>None</code> rather than assuming they exist.</li>
+<li>The client does not take a wallet, send transactions, or require an API key.</li>
+<li>Network access to <code>https://api.dexscreener.com</code> is required.</li>
+<li>No caching, retries, or timeout configuration is exposed.</li>
+</ul>
 
                     </main>
 
                     <nav class="nav-wrapper" aria-label="Page navigation">
                         <!-- Mobile navigation buttons -->
-                            <a rel="prev" href="../wallets/view_vs_load.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                            <a rel="prev" href="../oracle/defillama.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                                 <i class="fa fa-angle-left"></i>
                             </a>
 
-                            <a rel="next prefetch" href="../wallets/solana.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                            <a rel="next prefetch" href="../keyvault.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                                 <i class="fa fa-angle-right"></i>
                             </a>
 
@@ -256,11 +323,11 @@ receipt2 = wallet.token_transfer("TOKEN_ADDRESS", 2.5, "TO_ADDRESS")
             </div>
 
             <nav class="nav-wide-wrapper" aria-label="Page navigation">
-                    <a rel="prev" href="../wallets/view_vs_load.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                    <a rel="prev" href="../oracle/defillama.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                         <i class="fa fa-angle-left"></i>
                     </a>
 
-                    <a rel="next prefetch" href="../wallets/solana.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                    <a rel="next prefetch" href="../keyvault.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                         <i class="fa fa-angle-right"></i>
                     </a>
             </nav>

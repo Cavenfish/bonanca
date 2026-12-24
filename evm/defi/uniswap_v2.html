@@ -3,7 +3,7 @@
     <head>
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
-        <title>Wallets - Bonança Documentation</title>
+        <title>Uniswap V2 - Bonança Documentation</title>
 
 
         <!-- Custom HTML head -->
@@ -12,34 +12,34 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="theme-color" content="#ffffff">
 
-        <link rel="icon" href="../favicon.svg">
-        <link rel="shortcut icon" href="../favicon.png">
-        <link rel="stylesheet" href="../css/variables.css">
-        <link rel="stylesheet" href="../css/general.css">
-        <link rel="stylesheet" href="../css/chrome.css">
-        <link rel="stylesheet" href="../css/print.css" media="print">
+        <link rel="icon" href="../../favicon.svg">
+        <link rel="shortcut icon" href="../../favicon.png">
+        <link rel="stylesheet" href="../../css/variables.css">
+        <link rel="stylesheet" href="../../css/general.css">
+        <link rel="stylesheet" href="../../css/chrome.css">
+        <link rel="stylesheet" href="../../css/print.css" media="print">
 
         <!-- Fonts -->
-        <link rel="stylesheet" href="../FontAwesome/css/font-awesome.css">
-        <link rel="stylesheet" href="../fonts/fonts.css">
+        <link rel="stylesheet" href="../../FontAwesome/css/font-awesome.css">
+        <link rel="stylesheet" href="../../fonts/fonts.css">
 
         <!-- Highlight.js Stylesheets -->
-        <link rel="stylesheet" id="highlight-css" href="../highlight.css">
-        <link rel="stylesheet" id="tomorrow-night-css" href="../tomorrow-night.css">
-        <link rel="stylesheet" id="ayu-highlight-css" href="../ayu-highlight.css">
+        <link rel="stylesheet" id="highlight-css" href="../../highlight.css">
+        <link rel="stylesheet" id="tomorrow-night-css" href="../../tomorrow-night.css">
+        <link rel="stylesheet" id="ayu-highlight-css" href="../../ayu-highlight.css">
 
         <!-- Custom theme stylesheets -->
 
 
         <!-- Provide site root and default themes to javascript -->
         <script>
-            const path_to_root = "../";
+            const path_to_root = "../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex.js";
+            window.path_to_searchindex_js = "../../searchindex.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc.js"></script>
+        <script src="../../toc.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -106,7 +106,7 @@
             <!-- populated by js -->
             <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
             <noscript>
-                <iframe class="sidebar-iframe-outer" src="../toc.html"></iframe>
+                <iframe class="sidebar-iframe-outer" src="../../toc.html"></iframe>
             </noscript>
             <div id="sidebar-resize-handle" class="sidebar-resize-handle">
                 <div class="sidebar-resize-indicator"></div>
@@ -141,7 +141,7 @@
                     <h1 class="menu-title">Bonança Documentation</h1>
 
                     <div class="right-buttons">
-                        <a href="../print.html" title="Print this book" aria-label="Print this book">
+                        <a href="../../print.html" title="Print this book" aria-label="Print this book">
                             <i id="print-button" class="fa fa-print"></i>
                         </a>
 
@@ -175,18 +175,107 @@
 
                 <div id="content" class="content">
                     <main>
-                        <h1 id="wallets"><a class="header" href="#wallets">Wallets</a></h1>
-<p>This section documents the wallet and key management utilities provided by Bonanca. It covers creating and managing EVM and Solana wallets, using the keyvault, signing transactions, and helper functions for balance and token operations.</p>
+                        <h1 id="uniswap-v2"><a class="header" href="#uniswap-v2">Uniswap V2</a></h1>
+<p><code>UniswapV2</code> wraps a Uniswap V2 factory and router (<code>Router02</code>) contract pair on
+one chain. It supports pair lookups, swap quotes, and exact-input /
+exact-output token swaps.</p>
+<pre><code class="language-rust ignore">use bonanca::evm::defi::uniswap_v2::UniswapV2;</code></pre>
+<h2 id="constructor"><a class="header" href="#constructor">Constructor</a></h2>
+<pre><code class="language-rust ignore">UniswapV2::new(
+    factory: &amp;str,
+    router: &amp;str,
+    wallet: &amp;'a EvmWallet,
+) -&gt; Result&lt;UniswapV2&lt;'a&gt;, EvmErrors&gt;</code></pre>
+<ul>
+<li><code>factory</code>: Uniswap V2 factory address.</li>
+<li><code>router</code>: Uniswap V2 Router02 address.</li>
+<li><code>wallet</code>: borrowed for the lifetime of the client; its provider is used for
+all calls and transactions.</li>
+<li>Returns <code>EvmErrors::InvalidAddress</code> if either address is malformed.</li>
+</ul>
+<p>Ethereum mainnet example:</p>
+<pre><code class="language-text">Factory: 0x5C69bEe701ef814a2B6a3EDD4B1652CB9cc5aA6f
+Router:  0x7a250d5630B4cF539739dF2C5dAcb4c659F2488D
+</code></pre>
+<p>Addresses vary by chain. Verify the deployment you are targeting.</p>
+<h2 id="methods"><a class="header" href="#methods">Methods</a></h2>
+<p>All methods are <code>async</code> and return <code>Result&lt;_, EvmErrors&gt;</code>. Amounts are <strong>raw
+token units</strong> (<code>U256</code>). Use <code>EvmWallet::parse_token</code> and
+<code>EvmWallet::format_token</code> to convert.</p>
+<h3 id="factory-and-quote-methods"><a class="header" href="#factory-and-quote-methods">Factory and quote methods</a></h3>
+<div class="table-wrapper"><table><thead><tr><th>Method</th><th>Returns</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>get_pair(&amp;self, token_a: Address, token_b: Address)</code></td><td><code>Address</code></td><td>Pair address for the two tokens; zero address if no pair exists.</td></tr>
+<tr><td><code>all_pairs(&amp;self, index: U256)</code></td><td><code>Address</code></td><td>The <code>index</code>-th pair created by the factory.</td></tr>
+<tr><td><code>all_pairs_length(&amp;self)</code></td><td><code>U256</code></td><td>Total number of pairs.</td></tr>
+<tr><td><code>get_amounts_out(&amp;self, amount_in: U256, path: &amp;[Address])</code></td><td><code>Vec&lt;U256&gt;</code></td><td>Output amounts along <code>path</code> for exact input; last entry is the final output.</td></tr>
+<tr><td><code>get_amounts_in(&amp;self, amount_out: U256, path: &amp;[Address])</code></td><td><code>Vec&lt;U256&gt;</code></td><td>Input amounts along <code>path</code> needed for exact output; first entry is the required input.</td></tr>
+</tbody></table>
+</div>
+<h3 id="transaction-methods"><a class="header" href="#transaction-methods">Transaction methods</a></h3>
+<p>These require a loaded wallet and return <code>TransactionReceipt</code>.</p>
+<div class="table-wrapper"><table><thead><tr><th>Method</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>create_pair(&amp;self, token_a: Address, token_b: Address)</code></td><td>Creates a new pair.</td></tr>
+<tr><td><code>swap_exact_tokens_for_tokens(&amp;self, amount_in: U256, amount_out_min: U256, path: &amp;[Address], deadline: U256)</code></td><td>Swaps exact <code>amount_in</code> of <code>path[0]</code> for at least <code>amount_out_min</code> of <code>path.last()</code>. Output goes to the wallet.</td></tr>
+<tr><td><code>swap_tokens_for_exact_tokens(&amp;self, amount_out: U256, amount_in_max: U256, path: &amp;[Address], deadline: U256)</code></td><td>Swaps at most <code>amount_in_max</code> of <code>path[0]</code> for exact <code>amount_out</code> of <code>path.last()</code>. Output goes to the wallet.</td></tr>
+</tbody></table>
+</div>
+<h2 id="example-quote-and-swap-exact-input"><a class="header" href="#example-quote-and-swap-exact-input">Example: quote and swap exact input</a></h2>
+<pre><code class="language-rust ignore">use alloy_primitives::{Address, U256};
+use bonanca::evm::EvmWallet;
+use bonanca::evm::defi::uniswap_v2::UniswapV2;
+
+let wallet = EvmWallet::load(
+    [/* 32 private key bytes */],
+    "https://eth-mainnet.example.com",
+)?;
+
+let factory = "0x5C69bEe701ef814a2B6a3EDD4B1652CB9cc5aA6f";
+let router = "0x7a250d5630B4cF539739dF2C5dAcb4c659F2488D";
+let uniswap = UniswapV2::new(factory, router, &amp;wallet)?;
+
+let weth: Address = "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2".parse()?;
+let usdc: Address = "0xA0b86991c6218b36c1d19D445a3459C338EDeF78".parse()?;
+let path = [weth, usdc];
+
+let pair = uniswap.get_pair(weth, usdc).await?;
+println!("pair={pair}");
+
+let amount_in = wallet.parse_token(1.0, &amp;weth.to_string()).await?;
+let amounts = uniswap.get_amounts_out(amount_in, &amp;path).await?;
+let expected_out = *amounts.last().unwrap();
+
+// Require at least 99% of the quoted output.
+let amount_out_min = expected_out * U256::from(99) / U256::from(100);
+let deadline = U256::from(1_900_000_000u64); // replace with a real Unix timestamp
+
+// The router pulls path[0] from the wallet, so approve it first.
+wallet.approve_token_spending(&amp;weth.to_string(), router, 1.0).await?;
+
+let receipt = uniswap
+    .swap_exact_tokens_for_tokens(amount_in, amount_out_min, &amp;path, deadline)
+    .await?;
+println!("swap tx: {:?}", receipt.transaction_hash);</code></pre>
+<h2 id="notes-and-pitfalls"><a class="header" href="#notes-and-pitfalls">Notes and pitfalls</a></h2>
+<ul>
+<li>Requires ERC-20 approval of <code>path[0]</code> to the router before swapping.</li>
+<li>Set <code>deadline</code> to a real Unix timestamp; transactions revert after it.</li>
+<li>Protect swaps with a non-zero <code>amount_out_min</code> / <code>amount_in_max</code> slippage
+bound. <code>U256::ZERO</code> disables slippage protection.</li>
+<li><code>create_pair</code> is a permissionless factory call and does not need token
+approval.</li>
+<li><code>get_pair</code> returns <code>Address::ZERO</code> when no pair exists; do not call swap
+methods on that route.</li>
+</ul>
 
                     </main>
 
                     <nav class="nav-wrapper" aria-label="Page navigation">
                         <!-- Mobile navigation buttons -->
-                            <a rel="prev" href="../install.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                            <a rel="prev" href="../../evm/defi/morpho.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                                 <i class="fa fa-angle-left"></i>
                             </a>
 
-                            <a rel="next prefetch" href="../wallets/create.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                            <a rel="next prefetch" href="../../evm/defi/uniswap_v3.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                                 <i class="fa fa-angle-right"></i>
                             </a>
 
@@ -196,11 +285,11 @@
             </div>
 
             <nav class="nav-wide-wrapper" aria-label="Page navigation">
-                    <a rel="prev" href="../install.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                    <a rel="prev" href="../../evm/defi/morpho.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                         <i class="fa fa-angle-left"></i>
                     </a>
 
-                    <a rel="next prefetch" href="../wallets/create.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                    <a rel="next prefetch" href="../../evm/defi/uniswap_v3.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                         <i class="fa fa-angle-right"></i>
                     </a>
             </nav>
@@ -215,13 +304,13 @@
         </script>
 
 
-        <script src="../elasticlunr.min.js"></script>
-        <script src="../mark.min.js"></script>
-        <script src="../searcher.js"></script>
+        <script src="../../elasticlunr.min.js"></script>
+        <script src="../../mark.min.js"></script>
+        <script src="../../searcher.js"></script>
 
-        <script src="../clipboard.min.js"></script>
-        <script src="../highlight.js"></script>
-        <script src="../book.js"></script>
+        <script src="../../clipboard.min.js"></script>
+        <script src="../../highlight.js"></script>
+        <script src="../../book.js"></script>
 
         <!-- Custom JS scripts -->
 

@@ -3,7 +3,7 @@
     <head>
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
-        <title>View vs Load - Bonança Documentation</title>
+        <title>Oracle - Bonança Documentation</title>
 
 
         <!-- Custom HTML head -->
@@ -175,45 +175,145 @@
 
                 <div id="content" class="content">
                     <main>
-                        <h1 id="view-vs-load"><a class="header" href="#view-vs-load">View vs Load</a></h1>
-<p>Bonança offers you the ability to interact with wallets in two modes; <code>view</code> and
-<code>load</code>. In <code>view</code> mode the wallet is only the public key, whereas, <code>load</code> has
-both public and private keys. This is useful for when you want to check token
-balances without having to expose your private key or type your password in.</p>
-<h3 id="rust"><a class="header" href="#rust">Rust</a></h3>
-<p>In Rust <code>view</code> and <code>load</code> are both methods of the wallet struct.</p>
-<pre><code class="language-rust ignore">use bonanca::wallets::{EvmWallet, SolWallet}
-use std::path::Path;
-
-fn main() {
-    let filename = Path::new("./keyvault.json");
-    let child = 0;
-
-    let evm_wallet_view = EvmWallet::view(filename, "rpc_url", child)
-    let sol_wallet_view = SolWallet::view(filename, "rpc_url", child)
-
-    let evm_wallet_load = EvmWallet::load(filename, "rpc_url", child)
-    let sol_wallet_load = SolWallet::load(filename, "rpc_url", child)
-}</code></pre>
-<h3 id="python"><a class="header" href="#python">Python</a></h3>
-<p>In Python the dynamic style <code>view</code> and <code>load</code> isn't possible, so instead there
-are two different classes for each method.</p>
-<pre><code class="language-python">import bonanca
-
-wallet_view = bonanca.wallets.EvmWalletView("keyvault.json", "rpc_url", 0)
-
-wallet_load = bonanca.wallets.EvmWallet("keyvault.json", "rpc_url", 0)
+                        <h1 id="oracle"><a class="header" href="#oracle">Oracle</a></h1>
+<p>The optional <code>oracle</code> feature enables clients for cryptocurrency price feeds
+and DEX trading pair data. It wraps the price-feed APIs from
+<code>bonanca-api-lib</code> behind small per-provider clients.</p>
+<h2 id="enable-the-feature"><a class="header" href="#enable-the-feature">Enable the feature</a></h2>
+<pre><code class="language-toml">[dependencies]
+bonanca = { version = "0.1.0", features = ["oracle"] }
 </code></pre>
+<p>Or from the command line:</p>
+<pre><code class="language-bash">cargo add bonanca --features oracle
+</code></pre>
+<h2 id="imports-and-module-map"><a class="header" href="#imports-and-module-map">Imports and module map</a></h2>
+<p>With the <code>oracle</code> feature enabled, the public API is exposed under
+<code>bonanca::oracle</code>:</p>
+<div class="table-wrapper"><table><thead><tr><th>Path</th><th>Contents</th></tr></thead><tbody>
+<tr><td><code>bonanca::oracle::CoinGecko</code></td><td>CoinGecko price and OHLC client.</td></tr>
+<tr><td><code>bonanca::oracle::CoinGeckoDays</code></td><td>Time-window enum for CoinGecko OHLC queries.</td></tr>
+<tr><td><code>bonanca::oracle::CoinMarketCap</code></td><td>CoinMarketCap Pro price-conversion client.</td></tr>
+<tr><td><code>bonanca::oracle::DefiLlama</code></td><td>DefiLlama current-price client.</td></tr>
+<tr><td><code>bonanca::oracle::DexScreener</code></td><td>DexScreener pair lookup and search client.</td></tr>
+</tbody></table>
+</div>
+<p>For example:</p>
+<pre><code class="language-rust ignore">use bonanca::oracle::{CoinGecko, CoinGeckoDays, CoinMarketCap, DefiLlama, DexScreener};</code></pre>
+<p>The <code>bonanca::oracle</code> facade re-exports the five items above. It does <strong>not</strong>
+re-export <code>OracleErrors</code>. Return types such as <code>TokenOhlcData</code> and
+<code>DexScreenerPairData</code> also live in <code>bonanca-api-lib</code> and are not re-exported.
+Use type inference for returned values, or add <code>bonanca-oracle</code> /
+<code>bonanca-api-lib</code> as direct dependencies if you need to name those types.</p>
+<h2 id="clients-at-a-glance"><a class="header" href="#clients-at-a-glance">Clients at a glance</a></h2>
+<div class="table-wrapper"><table><thead><tr><th>Provider</th><th>Module path</th><th>Constructor</th><th>API key</th><th>Base URL</th></tr></thead><tbody>
+<tr><td>CoinGecko</td><td><code>bonanca::oracle::CoinGecko</code></td><td><code>CoinGecko::new(api_key)</code></td><td>Yes (demo key)</td><td><code>https://api.coingecko.com/api/v3</code></td></tr>
+<tr><td>CoinMarketCap</td><td><code>bonanca::oracle::CoinMarketCap</code></td><td><code>CoinMarketCap::new(api_key)</code></td><td>Yes (Pro key)</td><td><code>https://pro-api.coinmarketcap.com</code></td></tr>
+<tr><td>DefiLlama</td><td><code>bonanca::oracle::DefiLlama</code></td><td><code>DefiLlama::new()</code></td><td>No</td><td><code>https://coins.llama.fi</code></td></tr>
+<tr><td>DexScreener</td><td><code>bonanca::oracle::DexScreener</code></td><td><code>DexScreener::new()</code></td><td>No</td><td><code>https://api.dexscreener.com</code></td></tr>
+</tbody></table>
+</div>
+<p>Constructors are infallible. Network requests and response decoding happen in
+the async methods. None of the clients take a wallet or send transactions.</p>
+<h2 id="quick-start"><a class="header" href="#quick-start">Quick start</a></h2>
+<pre><code class="language-rust ignore">use bonanca::oracle::{CoinGecko, CoinGeckoDays, CoinMarketCap, DefiLlama, DexScreener};
+
+// Unit price of 1 BTC in USD (CoinGecko id).
+let gecko = CoinGecko::new("your_coingecko_demo_api_key".to_string());
+let btc_price = gecko.get_token_price("bitcoin", 1.0).await?;
+println!("1 BTC = ${btc_price}");
+
+// Value of 2 ETH in USD (CoinGecko id, amount multiplier).
+let eth_value = gecko.get_token_price("ethereum", 2.0).await?;
+println!("2 ETH = ${eth_value}");
+
+// CoinGecko daily candles.
+let candles = gecko
+    .get_ohlc_by_id("usd", "bitcoin", CoinGeckoDays::Day, "2")
+    .await?;
+for candle in &amp;candles {
+    println!("O={} H={} L={} C={}", candle.open, candle.high, candle.low, candle.close);
+}
+
+// CoinMarketCap conversion by ticker symbol.
+let cmc = CoinMarketCap::new("your_coinmarketcap_api_key".to_string());
+let btc_value = cmc.get_token_price("BTC", 1.0).await?;
+println!("1 BTC = ${btc_value}");
+
+// DefiLlama price by chain and token address.
+let llama = DefiLlama::new();
+let price = llama
+    .get_token_price("0x0000000000000000000000000000000000000000", 1.0, "ethereum")
+    .await?;
+println!("price = ${price}");
+
+// DexScreener pair data by chain and pair address.
+let dex = DexScreener::new();
+let pair = dex
+    .get_pair_data("ethereum", "0x0000000000000000000000000000000000000000")
+    .await?;
+println!("{} {} / {}", pair.dex_id, pair.base_token.symbol, pair.quote_token.symbol);</code></pre>
+<h2 id="amount-conventions"><a class="header" href="#amount-conventions">Amount conventions</a></h2>
+<p>The price methods all return a USD value, but they handle <code>amount</code> differently:</p>
+<div class="table-wrapper"><table><thead><tr><th>Provider / method</th><th>How <code>amount</code> is used</th></tr></thead><tbody>
+<tr><td><code>CoinGecko::get_token_price(id, amount)</code></td><td>Fetches the unit USD price (precision <code>"4"</code>) and returns <code>price * amount</code>.</td></tr>
+<tr><td><code>CoinMarketCap::get_token_price(symbol, amount)</code></td><td>Sends <code>amount</code> to CoinMarketCap's price-conversion endpoint; the returned USD value already includes <code>amount</code>.</td></tr>
+<tr><td><code>DefiLlama::get_token_price(token, amount, chain)</code></td><td>Fetches the unit USD price and returns <code>price * amount</code>.</td></tr>
+<tr><td><code>DexScreener</code> methods</td><td>Do not take an amount; pair data contains unit prices, volumes, and liquidity.</td></tr>
+</tbody></table>
+</div>
+<p>All methods are <code>async</code> and return <code>Result&lt;_, OracleErrors&gt;</code>.</p>
+<h2 id="errors"><a class="header" href="#errors">Errors</a></h2>
+<p>Oracle operations return <code>Result&lt;T, OracleErrors&gt;</code>. <code>OracleErrors</code> is
+<code>#[non_exhaustive]</code>, so external matches should include a wildcard arm.</p>
+<div class="table-wrapper"><table><thead><tr><th>Variant</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><code>OracleErrors::ApiRequest { source }</code></td><td>The upstream HTTP request failed or the response could not be decoded. <code>source</code> is a boxed <code>std::error::Error + Send + Sync</code>.</td></tr>
+<tr><td><code>OracleErrors::MissingData(String)</code></td><td>The response contained no quote, no USD price, or no matching pair.</td></tr>
+</tbody></table>
+</div>
+<p><code>OracleErrors</code> is defined in <code>bonanca-oracle</code> and is not re-exported by
+<code>bonanca::oracle</code>. If you need to match on it or name it in a signature, add
+<code>bonanca-oracle</code> as a direct dependency:</p>
+<pre><code class="language-rust ignore">use bonanca_oracle::OracleErrors;
+
+match result {
+    Ok(value) =&gt; println!("{value}"),
+    Err(OracleErrors::MissingData(msg)) =&gt; eprintln!("no data: {msg}"),
+    Err(OracleErrors::ApiRequest { source }) =&gt; eprintln!("request failed: {source}"),
+    Err(other) =&gt; eprintln!("oracle error: {other}"),
+}</code></pre>
+<h2 id="operational-notes"><a class="header" href="#operational-notes">Operational notes</a></h2>
+<ul>
+<li>All clients perform live HTTP requests and require outbound network access.</li>
+<li>CoinGecko and CoinMarketCap require API keys; DefiLlama and DexScreener do
+not.</li>
+<li>The clients do not expose caching, retries, timeouts, or rate-limit
+handling. Respect each provider's rate limits in your caller.</li>
+<li>CoinGecko's underlying API wrapper uses <code>.unwrap()</code> while extracting JSON
+fields. Unknown coin IDs, unsupported currencies, or API error payloads can
+<strong>panic</strong> instead of returning <code>Err</code>. See <a href="./coingecko.html">CoinGecko</a> for
+details.</li>
+<li>Provider identifiers differ: CoinGecko uses coin <strong>IDs</strong> such as <code>"bitcoin"</code>,
+CoinMarketCap uses ticker <strong>symbols</strong> such as <code>"BTC"</code>, and DefiLlama uses
+chain plus token address (or DefiLlama coin identifier). DexScreener uses
+chain slugs plus pair/token addresses.</li>
+</ul>
+<h2 id="provider-guides"><a class="header" href="#provider-guides">Provider guides</a></h2>
+<ul>
+<li><a href="./coingecko.html">CoinGecko</a></li>
+<li><a href="./coinmarketcap.html">CoinMarketCap</a></li>
+<li><a href="./defillama.html">DefiLlama</a></li>
+<li><a href="./dexscreener.html">DexScreener</a></li>
+</ul>
 
                     </main>
 
                     <nav class="nav-wrapper" aria-label="Page navigation">
                         <!-- Mobile navigation buttons -->
-                            <a rel="prev" href="../wallets/create.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                            <a rel="prev" href="../solana/defi/raydium_cpmm.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                                 <i class="fa fa-angle-left"></i>
                             </a>
 
-                            <a rel="next prefetch" href="../wallets/evm.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                            <a rel="next prefetch" href="../oracle/coingecko.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                                 <i class="fa fa-angle-right"></i>
                             </a>
 
@@ -223,11 +323,11 @@ wallet_load = bonanca.wallets.EvmWallet("keyvault.json", "rpc_url", 0)
             </div>
 
             <nav class="nav-wide-wrapper" aria-label="Page navigation">
-                    <a rel="prev" href="../wallets/create.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                    <a rel="prev" href="../solana/defi/raydium_cpmm.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                         <i class="fa fa-angle-left"></i>
                     </a>
 
-                    <a rel="next prefetch" href="../wallets/evm.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                    <a rel="next prefetch" href="../oracle/coingecko.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                         <i class="fa fa-angle-right"></i>
                     </a>
             </nav>

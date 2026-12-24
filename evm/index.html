@@ -3,7 +3,7 @@
     <head>
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
-        <title>Manage KeyVault - Bonança Documentation</title>
+        <title>EVM - Bonança Documentation</title>
 
 
         <!-- Custom HTML head -->
@@ -175,84 +175,127 @@
 
                 <div id="content" class="content">
                     <main>
-                        <h1 id="hd-wallets"><a class="header" href="#hd-wallets">HD Wallets</a></h1>
-<p>Bonança can create a master key for a Hierarchical Deterministic (HD)
-wallet, which can generate multiple child keys for different blockchains.
-This means you can manage multiple wallets for multiple blockchains (e.g.,
-Solana, EVM-compatible chains) using a single <code>KeyVault</code> file. If you are
-unfamiliar with HD wallets consider reading <a href="https://learnmeabitcoin.com/technical/keys/hd-wallets/">this post</a>.</p>
-<h2 id="creating-a-new-hd-wallet"><a class="header" href="#creating-a-new-hd-wallet">Creating a New HD Wallet</a></h2>
-<p>HD wallets are stored as <code>KeyVault</code> files in Bonança, which is explained
-in more depth <a href="keyvault.html">here</a>. You can create a <code>KeyVault</code> using Rust
-or Python.</p>
-<h4 id="rust"><a class="header" href="#rust">Rust</a></h4>
-<pre><code class="language-rust ignore">use bonanca::keyvault::KeyVault;
-use std::path::Path;
-
-fn main() {
-  // Create new KeyVault with english mneomonic
-  let key_vault = KeyVault::new("English");
-  let filename = Path::new("./keyvault.json");
-
-  // Write json file
-  key_vault.write(filename)
-}</code></pre>
-<h4 id="python"><a class="header" href="#python">Python</a></h4>
-<pre><code class="language-python">from bonanca import KeyVault
-
-# Create new KeyVault with english mneomonic
-key_vault = KeyVault.new("English")
-
-# Write json file
-key_vault.write("./keyvault.json")
+                        <h1 id="evm"><a class="header" href="#evm">EVM</a></h1>
+<p>The optional <code>evm</code> feature enables the EVM wallet and DeFi integrations in
+<code>bonanca</code>. It pulls in Alloy for RPC access, signing, and contract bindings.</p>
+<h2 id="enable-the-feature"><a class="header" href="#enable-the-feature">Enable the feature</a></h2>
+<pre><code class="language-toml">[dependencies]
+bonanca = { version = "0.1.0", features = ["evm"] }
 </code></pre>
-<p>The available languages for the mneomonic are:</p>
+<p>Or from the command line:</p>
+<pre><code class="language-bash">cargo add bonanca --features evm
+</code></pre>
+<h2 id="imports-and-module-map"><a class="header" href="#imports-and-module-map">Imports and module map</a></h2>
+<p>With the <code>evm</code> feature enabled, the public API is exposed under
+<code>bonanca::evm</code>:</p>
+<div class="table-wrapper"><table><thead><tr><th>Path</th><th>Contents</th></tr></thead><tbody>
+<tr><td><code>bonanca::evm::EvmWallet</code></td><td>EVM wallet with view-only and signing modes.</td></tr>
+<tr><td><code>bonanca::evm::EvmErrors</code></td><td>Error type returned by EVM operations.</td></tr>
+<tr><td><code>bonanca::evm::defi</code></td><td>DeFi protocol clients.</td></tr>
+<tr><td><code>bonanca::evm::defi::aave::AaveV3</code></td><td>Aave V3 Pool client.</td></tr>
+<tr><td><code>bonanca::evm::defi::cow::CoW</code></td><td>CoW Protocol order client.</td></tr>
+<tr><td><code>bonanca::evm::defi::morpho::MorphoVaultV1</code></td><td>Morpho Vault V1 client.</td></tr>
+<tr><td><code>bonanca::evm::defi::uniswap_v2::UniswapV2</code></td><td>Uniswap V2 factory and router client.</td></tr>
+<tr><td><code>bonanca::evm::defi::uniswap_v3::UniswapV3</code></td><td>Uniswap V3 router and position manager client.</td></tr>
+<tr><td><code>bonanca::evm::defi::zerox::ZeroX</code></td><td>0x swap API client.</td></tr>
+</tbody></table>
+</div>
+<p>For example:</p>
+<pre><code class="language-rust ignore">use bonanca::evm::defi::aave::AaveV3;
+use bonanca::evm::{EvmErrors, EvmWallet};</code></pre>
+<h2 id="quick-start"><a class="header" href="#quick-start">Quick start</a></h2>
+<p>Create a read-only wallet from an address and RPC URL:</p>
+<pre><code class="language-rust ignore">use bonanca::evm::EvmWallet;
+
+let wallet = EvmWallet::view(
+    "0x0000000000000000000000000000000000000000",
+    "https://eth-mainnet.example.com",
+)?;
+
+let eth_balance = wallet.balance().await?;</code></pre>
+<p>Create a signing wallet from a 32-byte private key:</p>
+<pre><code class="language-rust ignore">use bonanca::evm::EvmWallet;
+
+let wallet = EvmWallet::load([0u8; 32], "https://eth-mainnet.example.com")?;</code></pre>
+<p>For wallets stored in an encrypted <code>KeyVault</code>, see the
+<a href="./wallet.html">EVM Wallet</a> page for the <code>HdWalletView</code> and <code>HdWalletLoad</code>
+constructors.</p>
+<h2 id="units-and-decimals"><a class="header" href="#units-and-decimals">Units and decimals</a></h2>
+<p>EVM token amounts have two representations in this API:</p>
 <ul>
-<li>English</li>
-<li>Simplified Chinese</li>
-<li>Traditional Chinese,</li>
-<li>French</li>
-<li>Italian</li>
-<li>Japanese</li>
-<li>Korean</li>
-<li>Spanish</li>
+<li><strong>Human units</strong> (<code>f64</code>): what a user types, such as <code>1.5</code> ETH.</li>
+<li><strong>Raw units</strong> (<code>U256</code>): the integer amount on-chain, such as wei.</li>
 </ul>
-<h2 id="create-a-keyvault-from-a-mneomonic"><a class="header" href="#create-a-keyvault-from-a-mneomonic">Create a KeyVault from a Mneomonic</a></h2>
-<p>You can also create a <code>KeyVault</code> from an existing mneomonic phrase. This is useful if you already have a wallet and want to manage it using Bonança.</p>
-<h4 id="rust-1"><a class="header" href="#rust-1">Rust</a></h4>
-<pre><code class="language-rust ignore">use bonanca::keyvault::KeyVault;
-
-fn main() {
-  // Your mneomonic (in any language listed above)
-  let mneomonic = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about";
-
-  let key_vault = KeyVault::from_mneomonic(mneomonic);
-  let filename = Path::new("./keyvault.json");
-
-  // Write json file
-  key_vault.write(filename)
-}</code></pre>
-<h4 id="python-1"><a class="header" href="#python-1">Python</a></h4>
-<pre><code class="language-python">from bonanca import KeyVault
-
-# Your mneomonic (in any language listed above)
-mneomonic = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about
-
-key_vault = KeyVault.from_mneomonic(mneomonic)
-
-# Write json file
-key_vault.write("./keyvault.json")
-</code></pre>
+<p>The method names are easy to confuse. In <code>bonanca</code>:</p>
+<div class="table-wrapper"><table><thead><tr><th>Method</th><th>Converts</th><th>Direction</th></tr></thead><tbody>
+<tr><td><code>EvmWallet::parse_native(f64) -&gt; U256</code></td><td>ETH to wei</td><td>human -&gt; raw</td></tr>
+<tr><td><code>EvmWallet::format_native(U256) -&gt; f64</code></td><td>wei to ETH</td><td>raw -&gt; human</td></tr>
+<tr><td><code>EvmWallet::parse_token(f64, token) -&gt; U256</code></td><td>token amount to raw units</td><td>human -&gt; raw</td></tr>
+<tr><td><code>EvmWallet::format_token(U256, token) -&gt; f64</code></td><td>raw units to token amount</td><td>raw -&gt; human</td></tr>
+</tbody></table>
+</div>
+<p><code>parse_token</code> and <code>format_token</code> are <code>async</code> because they read the token's
+decimals from the chain. <code>parse_native</code> and <code>format_native</code> are synchronous
+and always use 18 decimals.</p>
+<h2 id="view-only-versus-signing-wallets"><a class="header" href="#view-only-versus-signing-wallets">View-only versus signing wallets</a></h2>
+<div class="table-wrapper"><table><thead><tr><th>Capability</th><th>View-only wallet</th><th>Loaded wallet</th></tr></thead><tbody>
+<tr><td>Read balances, allowances, token metadata</td><td>Yes</td><td>Yes</td></tr>
+<tr><td>Read-only contract calls</td><td>Yes</td><td>Yes</td></tr>
+<tr><td><code>sign_hash</code> / <code>sign_and_send</code></td><td>No, returns <code>EvmErrors::MissingSigner</code></td><td>Yes</td></tr>
+<tr><td>Transfers and approvals</td><td>No, returns <code>EvmErrors::MissingSigner</code></td><td>Yes</td></tr>
+<tr><td>DeFi transactions</td><td>No, provider cannot sign</td><td>Yes</td></tr>
+</tbody></table>
+</div>
+<p>See <a href="./wallet.html">EVM Wallet</a> for constructors, fields, and the full method
+reference.</p>
+<h2 id="errors"><a class="header" href="#errors">Errors</a></h2>
+<p>All EVM operations return <code>Result&lt;T, EvmErrors&gt;</code>. <code>EvmErrors</code> is
+<code>#[non_exhaustive]</code>, so external matches should include a wildcard arm.</p>
+<p>Important variants:</p>
+<div class="table-wrapper"><table><thead><tr><th>Variant</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><code>MissingSigner</code></td><td>A signing operation was attempted on a view-only wallet.</td></tr>
+<tr><td><code>MissingPublicKey(String)</code></td><td>No public key is recorded in a <code>KeyVault</code> for the path.</td></tr>
+<tr><td><code>KeyVault(KeyVaultErrors)</code></td><td>Error loading, decrypting, or deriving from a <code>KeyVault</code>.</td></tr>
+<tr><td><code>InvalidPrivateKey</code></td><td>Private key bytes could not be parsed into a signer.</td></tr>
+<tr><td><code>InvalidRpcUrl(String)</code></td><td>RPC URL could not be parsed.</td></tr>
+<tr><td><code>InvalidAddress(AddressError)</code></td><td>An EVM address string is malformed.</td></tr>
+<tr><td><code>Api(ApiErrors)</code></td><td>An upstream HTTP/GraphQL API request failed.</td></tr>
+<tr><td><code>Transport(TransportError)</code></td><td>RPC transport error.</td></tr>
+<tr><td><code>Contract(ContractError)</code></td><td>Smart contract call or deployment error.</td></tr>
+<tr><td><code>PendingTransaction(PendingTransactionError)</code></td><td>Waiting for a transaction receipt failed.</td></tr>
+<tr><td><code>Signer(SignerError)</code></td><td>Signing hash or transaction error.</td></tr>
+<tr><td><code>Units(UnitsError)</code></td><td>Parsing or formatting evm units failed.</td></tr>
+<tr><td><code>ParseFloat(ParseFloatError)</code></td><td>Numeric string parsing failed.</td></tr>
+<tr><td><code>ParseInt(ParseIntError)</code></td><td>Integer parsing failed.</td></tr>
+<tr><td><code>ParseRuint(ParseRuintError)</code></td><td>Alloy <code>Uint</code> parsing failed.</td></tr>
+<tr><td><code>GeneralError(String)</code></td><td>Miscellaneous error, such as an unsupported CoW chain.</td></tr>
+</tbody></table>
+</div>
+<h2 id="operational-notes"><a class="header" href="#operational-notes">Operational notes</a></h2>
+<ul>
+<li>Transactions are sent through the wallet's Alloy provider. Use
+<code>EvmWallet::load</code> (or a KeyVault load constructor) whenever a method needs
+to sign.</li>
+<li>ERC-20 operations that pull tokens from the wallet require an approval to
+the relevant spender first. Use <code>EvmWallet::approve_token_spending</code>.</li>
+<li>Contract addresses vary by chain. The examples in these pages show
+well-known deployments, but always verify addresses for the chain you use.</li>
+<li><code>KeyVault</code> derivation for EVM uses the path
+<code>m/44'/60'/{child}'/0/0</code>. See <a href="./wallet.html#keyvault-constructors">EVM Wallet</a>.</li>
+</ul>
+<h2 id="defi-integrations"><a class="header" href="#defi-integrations">DeFi integrations</a></h2>
+<p>Start with the <a href="./defi/index.html">DeFi overview</a> for a comparison of the six
+protocol clients and the common patterns they share.</p>
 
                     </main>
 
                     <nav class="nav-wrapper" aria-label="Page navigation">
                         <!-- Mobile navigation buttons -->
-                            <a rel="prev" href="../wallets/index.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                            <a rel="prev" href="../install.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                                 <i class="fa fa-angle-left"></i>
                             </a>
 
-                            <a rel="next prefetch" href="../wallets/view_vs_load.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                            <a rel="next prefetch" href="../evm/wallet.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                                 <i class="fa fa-angle-right"></i>
                             </a>
 
@@ -262,11 +305,11 @@ key_vault.write("./keyvault.json")
             </div>
 
             <nav class="nav-wide-wrapper" aria-label="Page navigation">
-                    <a rel="prev" href="../wallets/index.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                    <a rel="prev" href="../install.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                         <i class="fa fa-angle-left"></i>
                     </a>
 
-                    <a rel="next prefetch" href="../wallets/view_vs_load.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                    <a rel="next prefetch" href="../evm/wallet.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                         <i class="fa fa-angle-right"></i>
                     </a>
             </nav>

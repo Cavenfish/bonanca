@@ -1,0 +1,331 @@
+<!DOCTYPE HTML>
+<html lang="en" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>CoW Protocol - Bonança Documentation</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="../../favicon.svg">
+        <link rel="shortcut icon" href="../../favicon.png">
+        <link rel="stylesheet" href="../../css/variables.css">
+        <link rel="stylesheet" href="../../css/general.css">
+        <link rel="stylesheet" href="../../css/chrome.css">
+        <link rel="stylesheet" href="../../css/print.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="../../FontAwesome/css/font-awesome.css">
+        <link rel="stylesheet" href="../../fonts/fonts.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="highlight-css" href="../../highlight.css">
+        <link rel="stylesheet" id="tomorrow-night-css" href="../../tomorrow-night.css">
+        <link rel="stylesheet" id="ayu-highlight-css" href="../../ayu-highlight.css">
+
+        <!-- Custom theme stylesheets -->
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "../../";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "../../searchindex.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="../../toc.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="../../toc.html"></iframe>
+            </noscript>
+            <div id="sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="menu-bar-hover-placeholder"></div>
+                <div id="menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="sidebar-toggle" class="icon-button" for="sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="sidebar">
+                            <i class="fa fa-bars"></i>
+                        </label>
+                        <button id="theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="theme-list">
+                            <i class="fa fa-paint-brush"></i>
+                        </button>
+                        <ul id="theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="ayu">Ayu</button></li>
+                        </ul>
+                        <button id="search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="searchbar">
+                            <i class="fa fa-search"></i>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Bonança Documentation</h1>
+
+                    <div class="right-buttons">
+                        <a href="../../print.html" title="Print this book" aria-label="Print this book">
+                            <i id="print-button" class="fa fa-print"></i>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="search-wrapper" class="hidden">
+                    <form id="searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <i class="fa fa-spinner fa-spin"></i>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="searchresults-outer" class="searchresults-outer hidden">
+                        <div id="searchresults-header" class="searchresults-header"></div>
+                        <ul id="searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="content" class="content">
+                    <main>
+                        <h1 id="cow-protocol"><a class="header" href="#cow-protocol">CoW Protocol</a></h1>
+<p><code>CoW</code> wraps the CoW Protocol Order Book API. It supports market quotes,
+market orders, limit orders, and order queries. Orders are signed with
+EIP-712 using the wallet's local signer.</p>
+<pre><code class="language-rust ignore">use bonanca::evm::defi::cow::CoW;</code></pre>
+<h2 id="constructor"><a class="header" href="#constructor">Constructor</a></h2>
+<pre><code class="language-rust ignore">CoW::new(chain: &amp;str) -&gt; Result&lt;CoW, EvmErrors&gt;</code></pre>
+<p>Accepted chain strings are case-sensitive:</p>
+<pre><code class="language-text">"mainnet", "bnb", "xdai", "polygon", "lens", "base",
+"arbitrum_one", "avalanche", "linea"
+</code></pre>
+<ul>
+<li><code>chain</code> is used directly in the Order Book base URL
+(<code>https://api.cow.fi/{chain}</code>) and to select the EIP-712 chain ID.</li>
+<li>Unsupported strings return <code>EvmErrors::GeneralError("Unsupported chain ID")</code>.</li>
+<li>Note the Arbitrum value is <code>"arbitrum_one"</code> (underscore).</li>
+</ul>
+<h2 id="methods"><a class="header" href="#methods">Methods</a></h2>
+<p>All methods are <code>async</code> and return <code>Result&lt;_, EvmErrors&gt;</code>.</p>
+<div class="table-wrapper"><table><thead><tr><th>Method</th><th>Returns</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>get_order_info(&amp;self, uid: &amp;str)</code></td><td><code>CowSwapPlacedOrder</code></td><td>Fetches a single placed order by UID.</td></tr>
+<tr><td><code>get_user_orders(&amp;self, user: &amp;str, limit: Option&lt;u16&gt;)</code></td><td><code>Vec&lt;CowSwapPlacedOrder&gt;</code></td><td>Fetches orders for <code>user</code>; <code>None</code> defaults to limit <code>10</code>.</td></tr>
+<tr><td><code>get_market_quote(&amp;self, wallet: &amp;EvmWallet, sell: &amp;str, buy: &amp;str, amount: f64)</code></td><td><code>CowSwapOrder</code></td><td>Quotes a market sell order for <code>amount</code> human units of <code>sell</code>.</td></tr>
+<tr><td><code>post_market_order(&amp;self, wallet: &amp;EvmWallet, quote: CowSwapOrder)</code></td><td><code>String</code></td><td>Signs and submits a quote; returns the order UID.</td></tr>
+<tr><td><code>limit_order(&amp;self, wallet: &amp;EvmWallet, sell: &amp;str, buy: &amp;str, sell_amount: f64, buy_amount: f64, lifetime: Duration)</code></td><td><code>String</code></td><td>Places a limit order with explicit sell/buy amounts; returns UID.</td></tr>
+<tr><td><code>limit_order_by_price(&amp;self, wallet: &amp;EvmWallet, sell: &amp;str, buy: &amp;str, amount: f64, price: f64, lifetime: Duration)</code></td><td><code>String</code></td><td>Places a limit order for <code>amount</code> of <code>sell</code> at <code>price</code> (<code>buy</code> per <code>sell</code>); returns UID.</td></tr>
+</tbody></table>
+</div>
+<h3 id="returned-types"><a class="header" href="#returned-types">Returned types</a></h3>
+<p>The API types come from <code>bonanca-api-lib</code>:</p>
+<ul>
+<li><code>CowSwapOrder</code>: quote response with <code>quote: CowQuote</code>, <code>from</code>,
+<code>expiration</code>, <code>id</code>, <code>verified</code>, and <code>protocol_fee_bps</code>.</li>
+<li><code>CowSwapPlacedOrder</code>: placed order record with fields such as <code>uid</code>,
+<code>owner</code>, <code>status</code>, <code>class</code>, <code>executed_buy_amount</code>,
+<code>executed_sell_amount</code>, <code>sell_token</code>, <code>buy_token</code>, <code>receiver</code>,
+<code>sell_amount</code>, <code>buy_amount</code>, <code>valid_to</code>, <code>kind</code>, and <code>signature</code>.</li>
+<li><code>Duration</code> is <code>std::time::Duration</code>; <code>lifetime</code> is added to the current Unix
+timestamp to compute <code>validTo</code>.</li>
+</ul>
+<h2 id="example-market-order"><a class="header" href="#example-market-order">Example: market order</a></h2>
+<pre><code class="language-rust ignore">use bonanca::evm::EvmWallet;
+use bonanca::evm::defi::cow::CoW;
+
+let wallet = EvmWallet::load(
+    [/* 32 private key bytes */],
+    "https://polygon-rpc.example.com",
+)?;
+
+let cow = CoW::new("polygon")?;
+let weth = "0x7ceB23fD6bC0adD59E27f9EA9d0231e0f01cc726";
+let usdc = "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359";
+
+let quote = cow.get_market_quote(&amp;wallet, weth, usdc, 0.1).await?;
+let uid = cow.post_market_order(&amp;wallet, quote).await?;
+
+let info = cow.get_order_info(&amp;uid).await?;
+println!("status={} uid={}", info.status, info.uid);
+
+let orders = cow.get_user_orders(&amp;wallet.get_pubkey()?, Some(10)).await?;
+println!("found {} orders", orders.len());</code></pre>
+<h2 id="example-limit-order"><a class="header" href="#example-limit-order">Example: limit order</a></h2>
+<pre><code class="language-rust ignore">use std::time::Duration;
+
+use bonanca::evm::EvmWallet;
+use bonanca::evm::defi::cow::CoW;
+
+let wallet = EvmWallet::load(
+    [/* 32 private key bytes */],
+    "https://polygon-rpc.example.com",
+)?;
+
+let cow = CoW::new("polygon")?;
+let weth = "0x7ceB23fD6bC0adD59E27f9EA9d0231e0f01cc726";
+let usdc = "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359";
+
+// Sell 0.1 WETH for at least 200 USDC, valid for one hour.
+let uid = cow
+    .limit_order(&amp;wallet, weth, usdc, 0.1, 200.0, Duration::from_secs(3600))
+    .await?;
+
+// Sell 0.1 WETH at a target price of 2000 USDC per WETH.
+let uid_by_price = cow
+    .limit_order_by_price(&amp;wallet, weth, usdc, 0.1, 2000.0, Duration::from_secs(3600))
+    .await?;</code></pre>
+<h2 id="notes-and-pitfalls"><a class="header" href="#notes-and-pitfalls">Notes and pitfalls</a></h2>
+<ul>
+<li><code>post_market_order</code>, <code>limit_order</code>, and <code>limit_order_by_price</code> call
+<code>wallet.sign_hash</code>, so they require a loaded wallet. A view-only wallet
+returns <code>EvmErrors::MissingSigner</code>.</li>
+<li>The quote's <code>fee_amount</code> is forced to zero after fetching from the API.</li>
+<li><code>limit_order</code> treats <code>buy_amount</code> as the minimum buy amount for
+<code>partially_fillable = true</code> orders.</li>
+<li><code>limit_order_by_price</code> converts <code>amount / price</code> into buy-token units using
+the buy token's decimals. <code>price</code> is interpreted as buy-token units per
+sell-token unit.</li>
+<li>CoW orders are off-chain orders; the wallet signs an EIP-712 digest, and the
+order is submitted to CoW's order book rather than sent as a transaction.</li>
+<li>Existing CoW token allowances may still be required for the CoW settlement
+contract before the order can fill.</li>
+</ul>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="../../evm/defi/aave.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <i class="fa fa-angle-left"></i>
+                            </a>
+
+                            <a rel="next prefetch" href="../../evm/defi/morpho.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <i class="fa fa-angle-right"></i>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="../../evm/defi/aave.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <i class="fa fa-angle-left"></i>
+                    </a>
+
+                    <a rel="next prefetch" href="../../evm/defi/morpho.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <i class="fa fa-angle-right"></i>
+                    </a>
+            </nav>
+
+        </div>
+
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="../../elasticlunr.min.js"></script>
+        <script src="../../mark.min.js"></script>
+        <script src="../../searcher.js"></script>
+
+        <script src="../../clipboard.min.js"></script>
+        <script src="../../highlight.js"></script>
+        <script src="../../book.js"></script>
+
+        <!-- Custom JS scripts -->
+
+
+
+    </div>
+    </body>
+</html>

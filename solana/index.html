@@ -1,0 +1,368 @@
+<!DOCTYPE HTML>
+<html lang="en" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>Solana - Bonança Documentation</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="../favicon.svg">
+        <link rel="shortcut icon" href="../favicon.png">
+        <link rel="stylesheet" href="../css/variables.css">
+        <link rel="stylesheet" href="../css/general.css">
+        <link rel="stylesheet" href="../css/chrome.css">
+        <link rel="stylesheet" href="../css/print.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="../FontAwesome/css/font-awesome.css">
+        <link rel="stylesheet" href="../fonts/fonts.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="highlight-css" href="../highlight.css">
+        <link rel="stylesheet" id="tomorrow-night-css" href="../tomorrow-night.css">
+        <link rel="stylesheet" id="ayu-highlight-css" href="../ayu-highlight.css">
+
+        <!-- Custom theme stylesheets -->
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "../";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "../searchindex.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="../toc.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="../toc.html"></iframe>
+            </noscript>
+            <div id="sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="menu-bar-hover-placeholder"></div>
+                <div id="menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="sidebar-toggle" class="icon-button" for="sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="sidebar">
+                            <i class="fa fa-bars"></i>
+                        </label>
+                        <button id="theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="theme-list">
+                            <i class="fa fa-paint-brush"></i>
+                        </button>
+                        <ul id="theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="ayu">Ayu</button></li>
+                        </ul>
+                        <button id="search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="searchbar">
+                            <i class="fa fa-search"></i>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Bonança Documentation</h1>
+
+                    <div class="right-buttons">
+                        <a href="../print.html" title="Print this book" aria-label="Print this book">
+                            <i id="print-button" class="fa fa-print"></i>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="search-wrapper" class="hidden">
+                    <form id="searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <i class="fa fa-spinner fa-spin"></i>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="searchresults-outer" class="searchresults-outer hidden">
+                        <div id="searchresults-header" class="searchresults-header"></div>
+                        <ul id="searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="content" class="content">
+                    <main>
+                        <h1 id="solana"><a class="header" href="#solana">Solana</a></h1>
+<p>The optional <code>solana</code> feature enables the Solana wallet and DeFi integrations
+in <code>bonanca</code>. It pulls in the Solana RPC client, <code>solana-sdk</code>, and generated
+Anchor bindings for the supported on-chain programs.</p>
+<h2 id="enable-the-feature"><a class="header" href="#enable-the-feature">Enable the feature</a></h2>
+<pre><code class="language-toml">[dependencies]
+bonanca = { version = "0.1.0", features = ["solana"] }
+</code></pre>
+<p>Or from the command line:</p>
+<pre><code class="language-bash">cargo add bonanca --features solana
+</code></pre>
+<h2 id="imports-and-module-map"><a class="header" href="#imports-and-module-map">Imports and module map</a></h2>
+<p>With the <code>solana</code> feature enabled, the public API is exposed under
+<code>bonanca::solana</code>:</p>
+<div class="table-wrapper"><table><thead><tr><th>Path</th><th>Contents</th></tr></thead><tbody>
+<tr><td><code>bonanca::solana::SolWallet</code></td><td>Solana wallet with view-only and signing modes.</td></tr>
+<tr><td><code>bonanca::solana::SolErrors</code></td><td>Error type returned by Solana operations.</td></tr>
+<tr><td><code>bonanca::solana::defi</code></td><td>Solana DeFi protocol clients.</td></tr>
+<tr><td><code>bonanca::solana::defi::jupiter::Jupiter</code></td><td>Jupiter Swap, Price, Trigger, and Lend client.</td></tr>
+<tr><td><code>bonanca::solana::defi::raydium_clmm::RaydiumClmm</code></td><td>Raydium CLMM program client.</td></tr>
+<tr><td><code>bonanca::solana::defi::raydium_cpmm::RaydiumCpmm</code></td><td>Raydium CPMM program client.</td></tr>
+</tbody></table>
+</div>
+<p>For example:</p>
+<pre><code class="language-rust ignore">use bonanca::solana::defi::jupiter::Jupiter;
+use bonanca::solana::defi::raydium_cpmm::{RaydiumCpmm, accounts, args};
+use bonanca::solana::{SolErrors, SolWallet};</code></pre>
+<p>The <code>bonanca::solana</code> facade re-exports <code>defi</code>, <code>SolErrors</code>, and <code>SolWallet</code>.
+It does <strong>not</strong> expose a <code>bonanca::solana::wallet</code> module. In particular,
+<code>SolTxnReceipt</code> lives in <code>bonanca_solana::wallet::SolTxnReceipt</code>; you can use
+the returned receipt through type inference, or add <code>bonanca-solana</code> as a
+direct dependency if you need to name the type. Likewise, the <code>HdWalletView</code> /
+<code>HdWalletLoad</code> traits and the Jupiter API response types live in
+<code>bonanca-keyvault</code> and <code>bonanca-api-lib</code> respectively, and are not re-exported
+by the <code>bonanca</code> facade.</p>
+<h2 id="quick-start"><a class="header" href="#quick-start">Quick start</a></h2>
+<p>Create a read-only wallet from a base58 public key and an RPC URL:</p>
+<pre><code class="language-rust ignore">use bonanca::solana::SolWallet;
+
+let wallet = SolWallet::view(
+    "11111111111111111111111111111111", // replace with a real public key
+    "https://api.mainnet-beta.solana.com",
+)?;
+
+let sol_balance = wallet.balance().await?;</code></pre>
+<p>Create a signing wallet from 32 bytes of Ed25519 secret key material:</p>
+<pre><code class="language-rust ignore">use bonanca::solana::SolWallet;
+
+let wallet = SolWallet::load(
+    [/* 32 secret key bytes */],
+    "https://api.mainnet-beta.solana.com",
+)?;</code></pre>
+<p>Prefer a <code>KeyVault</code> over raw key bytes. For wallets stored in an encrypted
+<code>KeyVault</code>, see the <a href="./wallet.html#keyvault-constructors">Solana Wallet</a> page
+for the <code>HdWalletView</code> and <code>HdWalletLoad</code> constructors.</p>
+<h2 id="units-and-decimals"><a class="header" href="#units-and-decimals">Units and decimals</a></h2>
+<p>Solana amounts have two representations in this API:</p>
+<ul>
+<li><strong>Human units</strong> (<code>f64</code>): what a user types, such as <code>1.5</code> SOL or <code>10.0</code>
+USDC.</li>
+<li><strong>Raw units</strong> (<code>u64</code>): the integer amount on-chain, such as lamports for SOL
+or base units for an SPL token.</li>
+</ul>
+<p>The method names are easy to confuse. In <code>bonanca</code>:</p>
+<div class="table-wrapper"><table><thead><tr><th>Method</th><th>Converts</th><th>Direction</th></tr></thead><tbody>
+<tr><td><code>SolWallet::format_native(f64) -&gt; u64</code></td><td>SOL to lamports</td><td>human -&gt; raw</td></tr>
+<tr><td><code>SolWallet::parse_native(u64) -&gt; f64</code></td><td>lamports to SOL</td><td>raw -&gt; human</td></tr>
+<tr><td><code>SolWallet::format_token(f64, mint) -&gt; u64</code> (async)</td><td>token amount to raw units</td><td>human -&gt; raw</td></tr>
+<tr><td><code>SolWallet::parse_token(u64, mint) -&gt; f64</code> (async)</td><td>raw units to token amount</td><td>raw -&gt; human</td></tr>
+</tbody></table>
+</div>
+<p>So in this crate <code>format_*</code> converts <strong>human to raw</strong>, and <code>parse_*</code> converts
+<strong>raw to human</strong> — the opposite of what the names suggest.</p>
+<p><code>format_native</code> and <code>parse_native</code> are synchronous and always use 9 decimals
+(lamports). <code>format_token</code> and <code>parse_token</code> are <code>async</code> because they read the
+decimals from the wallet's token account for that mint. They require the
+wallet to already have a token account for the mint and return
+<code>SolErrors::TokenAccountNotFound</code> otherwise. Conversions truncate fractional
+raw units when converting to <code>u64</code>.</p>
+<h2 id="view-only-versus-signing-wallets"><a class="header" href="#view-only-versus-signing-wallets">View-only versus signing wallets</a></h2>
+<div class="table-wrapper"><table><thead><tr><th>Capability</th><th>View-only wallet</th><th>Loaded wallet</th></tr></thead><tbody>
+<tr><td>Read SOL and token balances</td><td>Yes</td><td>Yes</td></tr>
+<tr><td>Derive an ATA address with <code>get_ata</code></td><td>Yes</td><td>Yes</td></tr>
+<tr><td>Read token decimals through <code>format_token</code> / <code>parse_token</code></td><td>Yes, if the ATA exists</td><td>Yes, if the ATA exists</td></tr>
+<tr><td><code>create_token_account</code> / <code>close_token_account</code></td><td>No, returns <code>SolErrors::MissingSigner</code></td><td>Yes</td></tr>
+<tr><td>SOL/token transfers, burn, <code>close</code></td><td>No, returns <code>SolErrors::MissingSigner</code></td><td>Yes</td></tr>
+<tr><td><code>sign_and_send</code> and Jupiter/Raydium transactions</td><td>No, returns <code>SolErrors::MissingSigner</code></td><td>Yes</td></tr>
+</tbody></table>
+</div>
+<p>See <a href="./wallet.html">Solana Wallet</a> for constructors, fields, and the full method
+reference.</p>
+<h2 id="errors"><a class="header" href="#errors">Errors</a></h2>
+<p>All Solana operations return <code>Result&lt;T, SolErrors&gt;</code>. <code>SolErrors</code> is
+<code>#[non_exhaustive]</code>, so external matches should include a wildcard arm.</p>
+<div class="table-wrapper"><table><thead><tr><th>Variant</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><code>GeneralError(String)</code></td><td>Miscellaneous error; also used by Raydium clients when an account cannot be deserialized.</td></tr>
+<tr><td><code>Api(ApiErrors)</code></td><td>An upstream HTTP API request failed (for example Jupiter).</td></tr>
+<tr><td><code>ClientError(solana_client::client_error::ClientError)</code></td><td>Solana RPC or client error.</td></tr>
+<tr><td><code>SignerError(solana_sdk::signer::SignerError)</code></td><td>Signing error when building a transaction.</td></tr>
+<tr><td><code>KeyVault(KeyVaultErrors)</code></td><td>Error loading, decrypting, or deriving from a <code>KeyVault</code>.</td></tr>
+<tr><td><code>MissingPublicKey(String)</code></td><td>No public key was recorded in a <code>KeyVault</code> for the path.</td></tr>
+<tr><td><code>InvalidPublicKey(ParsePubkeyError)</code></td><td>A base58 public key or mint address is malformed.</td></tr>
+<tr><td><code>InvalidPrivateKey</code></td><td>Private key bytes could not be parsed into a signing key.</td></tr>
+<tr><td><code>MissingSigner</code></td><td>A signing operation was attempted on a view-only wallet.</td></tr>
+<tr><td><code>InvalidRpcUrl(String)</code></td><td>RPC endpoint URL could not be parsed.</td></tr>
+<tr><td><code>ParseFloat(ParseFloatError)</code></td><td>Numeric string parsing into <code>f64</code> failed.</td></tr>
+<tr><td><code>ParseInt(ParseIntError)</code></td><td>Integer string parsing failed.</td></tr>
+<tr><td><code>TokenAccountNotFound(String)</code></td><td>The expected token account (or a malformed token/mint string) was not found.</td></tr>
+<tr><td><code>MissingTransactionMeta</code></td><td>The confirmed transaction had no metadata when building a receipt.</td></tr>
+</tbody></table>
+</div>
+<p>Not every variant is currently produced by every operation. In particular,
+token and recipient lookups that use the internal string-to-pubkey helper
+report a malformed address as <code>TokenAccountNotFound</code>, while methods that call
+<code>Pubkey::from_str</code> directly return <code>InvalidPublicKey</code>.</p>
+<h2 id="operational-notes"><a class="header" href="#operational-notes">Operational notes</a></h2>
+<ul>
+<li>Transactions are sent with <code>send_and_confirm_transaction</code>, which waits for
+confirmation. The wrappers do not expose compute-budget or priority-fee
+configuration.</li>
+<li>SPL token operations use the wallet's associated token account (ATA) for a
+mint. Create it with <code>SolWallet::create_token_account</code> before transferring
+or formatting token amounts.</li>
+<li>Token transfers and burns look up token accounts by owner and mint. The
+recipient of <code>transfer_token</code> must already have a token account for that
+mint.</li>
+<li><code>SolWallet::close</code> sweeps SOL to an address but keeps <code>0.000005</code> SOL back
+for the fee.</li>
+<li>Some Jupiter transaction methods call <code>.unwrap()</code> internally on signing or
+transaction decoding; see <a href="./defi/jupiter.html#notes-and-pitfalls">Jupiter</a>
+before relying on them in production.</li>
+<li><code>KeyVault</code> derivation for Solana uses the path
+<code>m/44'/501'/{child}'/0'</code>. See
+<a href="./wallet.html#keyvault-constructors">Solana Wallet</a>.</li>
+</ul>
+<h2 id="defi-integrations"><a class="header" href="#defi-integrations">DeFi integrations</a></h2>
+<p>Start with the <a href="./defi/index.html">Solana DeFi overview</a> for a comparison of the
+three exported protocol clients and the common patterns they share.</p>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="../evm/defi/zerox.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <i class="fa fa-angle-left"></i>
+                            </a>
+
+                            <a rel="next prefetch" href="../solana/wallet.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <i class="fa fa-angle-right"></i>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="../evm/defi/zerox.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <i class="fa fa-angle-left"></i>
+                    </a>
+
+                    <a rel="next prefetch" href="../solana/wallet.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <i class="fa fa-angle-right"></i>
+                    </a>
+            </nav>
+
+        </div>
+
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="../elasticlunr.min.js"></script>
+        <script src="../mark.min.js"></script>
+        <script src="../searcher.js"></script>
+
+        <script src="../clipboard.min.js"></script>
+        <script src="../highlight.js"></script>
+        <script src="../book.js"></script>
+
+        <!-- Custom JS scripts -->
+
+
+
+    </div>
+    </body>
+</html>

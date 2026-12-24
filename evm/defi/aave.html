@@ -1,0 +1,392 @@
+<!DOCTYPE HTML>
+<html lang="en" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>Aave V3 - Bonança Documentation</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="../../favicon.svg">
+        <link rel="shortcut icon" href="../../favicon.png">
+        <link rel="stylesheet" href="../../css/variables.css">
+        <link rel="stylesheet" href="../../css/general.css">
+        <link rel="stylesheet" href="../../css/chrome.css">
+        <link rel="stylesheet" href="../../css/print.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="../../FontAwesome/css/font-awesome.css">
+        <link rel="stylesheet" href="../../fonts/fonts.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="highlight-css" href="../../highlight.css">
+        <link rel="stylesheet" id="tomorrow-night-css" href="../../tomorrow-night.css">
+        <link rel="stylesheet" id="ayu-highlight-css" href="../../ayu-highlight.css">
+
+        <!-- Custom theme stylesheets -->
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "../../";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "../../searchindex.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="../../toc.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="../../toc.html"></iframe>
+            </noscript>
+            <div id="sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="menu-bar-hover-placeholder"></div>
+                <div id="menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="sidebar-toggle" class="icon-button" for="sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="sidebar">
+                            <i class="fa fa-bars"></i>
+                        </label>
+                        <button id="theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="theme-list">
+                            <i class="fa fa-paint-brush"></i>
+                        </button>
+                        <ul id="theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="ayu">Ayu</button></li>
+                        </ul>
+                        <button id="search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="searchbar">
+                            <i class="fa fa-search"></i>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Bonança Documentation</h1>
+
+                    <div class="right-buttons">
+                        <a href="../../print.html" title="Print this book" aria-label="Print this book">
+                            <i id="print-button" class="fa fa-print"></i>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="search-wrapper" class="hidden">
+                    <form id="searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <i class="fa fa-spinner fa-spin"></i>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="searchresults-outer" class="searchresults-outer hidden">
+                        <div id="searchresults-header" class="searchresults-header"></div>
+                        <ul id="searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="content" class="content">
+                    <main>
+                        <h1 id="aave-v3"><a class="header" href="#aave-v3">Aave V3</a></h1>
+<p><code>AaveV3</code> is a client for the Aave V3 <code>Pool</code> contract. It provides high-level
+helpers for supply, borrow, repay, withdraw, and account queries, plus raw
+wrappers for most pool configuration and administration methods.</p>
+<pre><code class="language-rust ignore">use bonanca::evm::defi::aave::AaveV3;
+use bonanca::evm::EvmWallet;</code></pre>
+<h2 id="constructor"><a class="header" href="#constructor">Constructor</a></h2>
+<pre><code class="language-rust ignore">AaveV3::new(pool: &amp;str, wallet: &amp;'a EvmWallet) -&gt; Result&lt;AaveV3&lt;'a&gt;, EvmErrors&gt;</code></pre>
+<ul>
+<li><code>pool</code>: the Aave V3 Pool contract address for your chain.</li>
+<li><code>wallet</code>: borrowed for the lifetime of the client; its provider is used for
+every call.</li>
+<li>Returns <code>EvmErrors::InvalidAddress</code> if <code>pool</code> is malformed.</li>
+</ul>
+<p>Common Aave V3 Pool addresses:</p>
+<div class="table-wrapper"><table><thead><tr><th>Chain</th><th>Pool address</th></tr></thead><tbody>
+<tr><td>Ethereum</td><td><code>0x87870Bca3F3fD6335C3F4ce8392D69350B4fA4E2</code></td></tr>
+<tr><td>Polygon</td><td><code>0x794a61358D6845594F94dc1DB02A252b5b4814aD</code></td></tr>
+<tr><td>Arbitrum</td><td><code>0x794a61358D6845594F94dc1DB02A252b5b4814aD</code></td></tr>
+<tr><td>Optimism</td><td><code>0x794a61358D6845594F94dc1DB02A252b5b4814aD</code></td></tr>
+<tr><td>Avalanche</td><td><code>0x794a61358D6845594F94dc1DB02A252b5b4814aD</code></td></tr>
+<tr><td>Base</td><td><code>0xA238Dd80C259a72e81d7e4664a9801593F98d1c5</code></td></tr>
+</tbody></table>
+</div>
+<p>Always verify the address for the chain and Aave deployment you are using.</p>
+<h2 id="high-level-helpers"><a class="header" href="#high-level-helpers">High-level helpers</a></h2>
+<p>These methods take string addresses and human-readable token amounts. The
+<code>token</code>/<code>asset</code> is the underlying ERC-20 address.</p>
+<div class="table-wrapper"><table><thead><tr><th>Method</th><th>Returns</th><th>Notes</th></tr></thead><tbody>
+<tr><td><code>get_pools(&amp;self)</code> (async)</td><td><code>Result&lt;Vec&lt;DataTypes::ReserveDataLegacy&gt;, EvmErrors&gt;</code></td><td>Fetches reserve data for every reserve in the pool. Makes one RPC call per reserve.</td></tr>
+<tr><td><code>get_user_data(&amp;self, user: &amp;str)</code> (async)</td><td><code>Result&lt;AaveV3UserData, EvmErrors&gt;</code></td><td>Reads aggregate account data scaled to human-readable values.</td></tr>
+<tr><td><code>get_reserve_data(&amp;self, token: &amp;str)</code> (async)</td><td><code>Result&lt;DataTypes::ReserveDataLegacy, EvmErrors&gt;</code></td><td>Legacy reserve data for one asset.</td></tr>
+<tr><td><code>supply(&amp;self, token: &amp;str, amount: f64)</code> (async)</td><td><code>Result&lt;TransactionReceipt, EvmErrors&gt;</code></td><td>Supplies underlying <code>token</code> on behalf of the wallet. Requires approval.</td></tr>
+<tr><td><code>borrow(&amp;self, token: &amp;str, amount: f64)</code> (async)</td><td><code>Result&lt;TransactionReceipt, EvmErrors&gt;</code></td><td>Borrows at variable rate (<code>interestRateMode = 2</code>).</td></tr>
+<tr><td><code>repay(&amp;self, token: &amp;str, amount: f64)</code> (async)</td><td><code>Result&lt;TransactionReceipt, EvmErrors&gt;</code></td><td>Repays variable-rate debt on behalf of the wallet. Requires approval.</td></tr>
+<tr><td><code>withdraw(&amp;self, token: &amp;str, amount: f64)</code> (async)</td><td><code>Result&lt;TransactionReceipt, EvmErrors&gt;</code></td><td>Withdraws supplied <code>token</code> to the wallet.</td></tr>
+</tbody></table>
+</div>
+<h3 id="aavev3userdata"><a class="header" href="#aavev3userdata"><code>AaveV3UserData</code></a></h3>
+<p>Returned by <code>get_user_data</code>, with values already divided by their on-chain
+scaling factors:</p>
+<div class="table-wrapper"><table><thead><tr><th>Field</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><code>total_collateral: f64</code></td><td>Total collateral value in USD.</td></tr>
+<tr><td><code>total_debt: f64</code></td><td>Total debt value in USD.</td></tr>
+<tr><td><code>ltv: f64</code></td><td>Loan-to-value ratio as a decimal fraction (for example <code>0.8</code>).</td></tr>
+<tr><td><code>health_factor: f64</code></td><td>Position health; below <code>1.0</code> the position can be liquidated.</td></tr>
+<tr><td><code>liquidation_threshold: f64</code></td><td>Liquidation threshold as a decimal fraction.</td></tr>
+<tr><td><code>available_borrows: f64</code></td><td>Remaining borrow capacity in USD.</td></tr>
+</tbody></table>
+</div>
+<h2 id="example-supply-read-account-data-withdraw"><a class="header" href="#example-supply-read-account-data-withdraw">Example: supply, read account data, withdraw</a></h2>
+<pre><code class="language-rust ignore">use bonanca::evm::EvmWallet;
+use bonanca::evm::defi::aave::AaveV3;
+
+let wallet = EvmWallet::load(
+    [/* 32 private key bytes */],
+    "https://polygon-rpc.example.com",
+)?;
+
+let aave = AaveV3::new("0x794a61358D6845594F94dc1DB02A252b5b4814aD", &amp;wallet)?;
+let usdc = "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359";
+
+// Supply requires an approval to the Pool address.
+wallet.approve_token_spending(usdc, "0x794a61358D6845594F94dc1DB02A252b5b4814aD", 100.0).await?;
+let receipt = aave.supply(usdc, 100.0).await?;
+
+let user = aave.get_user_data(&amp;wallet.get_pubkey()?).await?;
+println!(
+    "collateral={} debt={} health={} borrowable={}",
+    user.total_collateral, user.total_debt, user.health_factor, user.available_borrows
+);
+
+let receipt = aave.withdraw(usdc, 50.0).await?;</code></pre>
+<h2 id="read-methods"><a class="header" href="#read-methods">Read methods</a></h2>
+<p>These methods take raw <code>Address</code> arguments where an asset or user is needed.
+Their return types are generated contract types from <code>PoolV3</code> / <code>DataTypes</code>.</p>
+<div class="table-wrapper"><table><thead><tr><th>Method</th><th>Returns</th></tr></thead><tbody>
+<tr><td><code>get_borrow_logic(&amp;self)</code></td><td><code>Result&lt;Address, EvmErrors&gt;</code></td></tr>
+<tr><td><code>get_configuration(&amp;self, asset: Address)</code></td><td><code>Result&lt;DataTypes::ReserveConfigurationMap, EvmErrors&gt;</code></td></tr>
+<tr><td><code>get_emode_category_borrowable_bitmap(&amp;self, id: u8)</code></td><td><code>Result&lt;u128, EvmErrors&gt;</code></td></tr>
+<tr><td><code>get_emode_category_collateral_bitmap(&amp;self, id: u8)</code></td><td><code>Result&lt;u128, EvmErrors&gt;</code></td></tr>
+<tr><td><code>get_emode_category_collateral_config(&amp;self, id: u8)</code></td><td><code>Result&lt;DataTypes::CollateralConfig, EvmErrors&gt;</code></td></tr>
+<tr><td><code>get_emode_category_data(&amp;self, id: u8)</code></td><td><code>Result&lt;DataTypes::EModeCategoryLegacy, EvmErrors&gt;</code></td></tr>
+<tr><td><code>get_emode_category_label(&amp;self, id: u8)</code></td><td><code>Result&lt;String, EvmErrors&gt;</code></td></tr>
+<tr><td><code>get_emode_logic(&amp;self)</code></td><td><code>Result&lt;Address, EvmErrors&gt;</code></td></tr>
+<tr><td><code>get_flash_loan_logic(&amp;self)</code></td><td><code>Result&lt;Address, EvmErrors&gt;</code></td></tr>
+<tr><td><code>get_liquidation_grace_period(&amp;self, asset: Address)</code></td><td><code>Result&lt;U40, EvmErrors&gt;</code></td></tr>
+<tr><td><code>get_liquidation_logic(&amp;self)</code></td><td><code>Result&lt;Address, EvmErrors&gt;</code></td></tr>
+<tr><td><code>get_pool_logic(&amp;self)</code></td><td><code>Result&lt;Address, EvmErrors&gt;</code></td></tr>
+<tr><td><code>get_reserve_a_token(&amp;self, asset: Address)</code></td><td><code>Result&lt;Address, EvmErrors&gt;</code></td></tr>
+<tr><td><code>get_reserve_address_by_id(&amp;self, id: u16)</code></td><td><code>Result&lt;Address, EvmErrors&gt;</code></td></tr>
+<tr><td><code>get_reserve_deficit(&amp;self, asset: Address)</code></td><td><code>Result&lt;U256, EvmErrors&gt;</code></td></tr>
+<tr><td><code>get_reserve_normalized_income(&amp;self, asset: Address)</code></td><td><code>Result&lt;U256, EvmErrors&gt;</code></td></tr>
+<tr><td><code>get_reserve_normalized_variable_debt(&amp;self, asset: Address)</code></td><td><code>Result&lt;U256, EvmErrors&gt;</code></td></tr>
+<tr><td><code>get_reserve_variable_debt_token(&amp;self, asset: Address)</code></td><td><code>Result&lt;Address, EvmErrors&gt;</code></td></tr>
+<tr><td><code>get_reserves_count(&amp;self)</code></td><td><code>Result&lt;U256, EvmErrors&gt;</code></td></tr>
+<tr><td><code>get_reserves_list(&amp;self)</code></td><td><code>Result&lt;Vec&lt;Address&gt;, EvmErrors&gt;</code></td></tr>
+<tr><td><code>get_supply_logic(&amp;self)</code></td><td><code>Result&lt;Address, EvmErrors&gt;</code></td></tr>
+<tr><td><code>get_user_configuration(&amp;self, user: Address)</code></td><td><code>Result&lt;DataTypes::UserConfigurationMap, EvmErrors&gt;</code></td></tr>
+<tr><td><code>get_user_emode(&amp;self, user: Address)</code></td><td><code>Result&lt;U256, EvmErrors&gt;</code></td></tr>
+<tr><td><code>get_virtual_underlying_balance(&amp;self, asset: Address)</code></td><td><code>Result&lt;u128, EvmErrors&gt;</code></td></tr>
+<tr><td><code>is_approved_position_manager(&amp;self, user: Address, position_manager: Address)</code></td><td><code>Result&lt;bool, EvmErrors&gt;</code></td></tr>
+</tbody></table>
+</div>
+<p>All of the above are <code>async</code>. They return <code>EvmErrors::Contract</code> or transport
+errors when the RPC call fails.</p>
+<h2 id="transaction-methods"><a class="header" href="#transaction-methods">Transaction methods</a></h2>
+<p>All transaction methods are <code>async</code> and return
+<code>Result&lt;TransactionReceipt, EvmErrors&gt;</code>. Amounts are raw <code>U256</code> values unless
+noted. They require a loaded wallet.</p>
+<h3 id="common-user-operations"><a class="header" href="#common-user-operations">Common user operations</a></h3>
+<div class="table-wrapper"><table><thead><tr><th>Method</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>deposit(&amp;self, asset: Address, amount: U256, on_behalf_of: Address, referral_code: u16)</code></td><td>Raw-units alias of <code>Pool.deposit</code> (supply).</td></tr>
+<tr><td><code>repay_with_atokens(&amp;self, asset: Address, amount: U256, interest_rate_mode: U256)</code></td><td>Repays using the caller's aTokens.</td></tr>
+<tr><td><code>repay_with_permit(&amp;self, asset: Address, amount: U256, interest_rate_mode: U256, on_behalf_of: Address, deadline: U256, permit_v: u8, permit_r: B256, permit_s: B256)</code></td><td>Repays using an EIP-2612 permit.</td></tr>
+<tr><td><code>supply_with_permit(&amp;self, asset: Address, amount: U256, on_behalf_of: Address, referral_code: u16, deadline: U256, permit_v: u8, permit_r: B256, permit_s: B256)</code></td><td>Supplies using an EIP-2612 permit.</td></tr>
+<tr><td><code>set_user_use_reserve_as_collateral(&amp;self, asset: Address, use_as_collateral: bool)</code></td><td>Enables or disables an asset as collateral for the caller.</td></tr>
+<tr><td><code>set_user_use_reserve_as_collateral_on_behalf_of(&amp;self, asset: Address, use_as_collateral: bool, on_behalf_of: Address)</code></td><td>Collateral toggle on behalf of another user.</td></tr>
+<tr><td><code>set_user_emode(&amp;self, category_id: u8)</code></td><td>Sets the caller's eMode category.</td></tr>
+<tr><td><code>set_user_emode_on_behalf_of(&amp;self, category_id: u8, on_behalf_of: Address)</code></td><td>Sets eMode for another user.</td></tr>
+<tr><td><code>approve_position_manager(&amp;self, position_manager: Address, approve: bool)</code></td><td>Approves or revokes a position manager for the caller.</td></tr>
+<tr><td><code>renounce_position_manager_role(&amp;self, user: Address)</code></td><td>Revokes the caller's position manager role for <code>user</code>.</td></tr>
+</tbody></table>
+</div>
+<h3 id="flash-loans-and-liquidations"><a class="header" href="#flash-loans-and-liquidations">Flash loans and liquidations</a></h3>
+<div class="table-wrapper"><table><thead><tr><th>Method</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>flash_loan(&amp;self, receiver_address: Address, assets: Vec&lt;Address&gt;, amounts: Vec&lt;U256&gt;, interest_rate_modes: Vec&lt;U256&gt;, on_behalf_of: Address, params: Bytes, referral_code: u16)</code></td><td>Multi-asset flash loan.</td></tr>
+<tr><td><code>flash_loan_simple(&amp;self, receiver_address: Address, asset: Address, amount: U256, params: Bytes, referral_code: u16)</code></td><td>Single-asset flash loan.</td></tr>
+<tr><td><code>liquidation_call(&amp;self, collateral_asset: Address, debt_asset: Address, borrower: Address, debt_to_cover: U256, receive_a_token: bool)</code></td><td>Liquidates a borrower's collateral to repay debt.</td></tr>
+</tbody></table>
+</div>
+<h3 id="pool-administration-and-configuration"><a class="header" href="#pool-administration-and-configuration">Pool administration and configuration</a></h3>
+<p>Most of these require pool admin privileges on-chain.</p>
+<div class="table-wrapper"><table><thead><tr><th>Method</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>configure_emode_category(&amp;self, id: u8, config: DataTypes::EModeCategoryBaseConfiguration)</code></td><td>Configures an eMode category.</td></tr>
+<tr><td><code>configure_emode_category_borrowable_bitmap(&amp;self, id: u8, borrowable_bitmap: u128)</code></td><td>Sets eMode borrowable bitmap.</td></tr>
+<tr><td><code>configure_emode_category_collateral_bitmap(&amp;self, id: u8, collateral_bitmap: u128)</code></td><td>Sets eMode collateral bitmap.</td></tr>
+<tr><td><code>drop_reserve(&amp;self, asset: Address)</code></td><td>Removes an asset from the pool.</td></tr>
+<tr><td><code>eliminate_reserve_deficit(&amp;self, asset: Address, amount: U256)</code></td><td>Burns aTokens to cover a reserve deficit.</td></tr>
+<tr><td><code>finalize_transfer(&amp;self, asset: Address, from: Address, to: Address, scaled_amount: U256, scaled_balance_from_before: U256, scaled_balance_to_before: U256)</code></td><td>Finalizes an aToken transfer; callable only by aToken contracts.</td></tr>
+<tr><td><code>init_reserve(&amp;self, asset: Address, a_token_address: Address, variable_debt_address: Address)</code></td><td>Initializes a reserve.</td></tr>
+<tr><td><code>mint_to_treasury(&amp;self, assets: Vec&lt;Address&gt;)</code></td><td>Mints accrued treasury shares.</td></tr>
+<tr><td><code>rescue_tokens(&amp;self, token: Address, to: Address, amount: U256)</code></td><td>Transfers tokens held by the pool.</td></tr>
+<tr><td><code>reset_isolation_mode_total_debt(&amp;self, asset: Address)</code></td><td>Resets isolation-mode total debt.</td></tr>
+<tr><td><code>set_configuration(&amp;self, asset: Address, configuration: DataTypes::ReserveConfigurationMap)</code></td><td>Sets reserve configuration bitmap.</td></tr>
+<tr><td><code>set_liquidation_grace_period(&amp;self, asset: Address, until: U40)</code></td><td>Sets liquidation grace period.</td></tr>
+<tr><td><code>sync_indexes_state(&amp;self, asset: Address)</code></td><td>Syncs interest indexes.</td></tr>
+<tr><td><code>sync_rates_state(&amp;self, asset: Address)</code></td><td>Syncs interest rates.</td></tr>
+<tr><td><code>update_flashloan_premium(&amp;self, flashloan_premium: u128)</code></td><td>Updates total flash-loan premium.</td></tr>
+</tbody></table>
+</div>
+<h2 id="notes-and-pitfalls"><a class="header" href="#notes-and-pitfalls">Notes and pitfalls</a></h2>
+<ul>
+<li><code>borrow</code> and <code>repay</code> hardcode variable-rate mode (<code>2</code>). Stable-rate borrowing
+is not exposed through the high-level helpers.</li>
+<li><code>supply</code> and <code>repay</code> pull tokens via <code>transferFrom</code>; approve the Pool address
+first with <code>EvmWallet::approve_token_spending</code>.</li>
+<li>Monitor <code>health_factor</code> before and after borrowing. A value below <code>1.0</code>
+means the position is eligible for liquidation.</li>
+<li><code>get_pools</code> iterates over every reserve and performs one RPC call per
+reserve, which can be slow or rate-limited on public RPCs.</li>
+</ul>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="../../evm/defi/index.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <i class="fa fa-angle-left"></i>
+                            </a>
+
+                            <a rel="next prefetch" href="../../evm/defi/cow.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <i class="fa fa-angle-right"></i>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="../../evm/defi/index.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <i class="fa fa-angle-left"></i>
+                    </a>
+
+                    <a rel="next prefetch" href="../../evm/defi/cow.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <i class="fa fa-angle-right"></i>
+                    </a>
+            </nav>
+
+        </div>
+
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="../../elasticlunr.min.js"></script>
+        <script src="../../mark.min.js"></script>
+        <script src="../../searcher.js"></script>
+
+        <script src="../../clipboard.min.js"></script>
+        <script src="../../highlight.js"></script>
+        <script src="../../book.js"></script>
+
+        <!-- Custom JS scripts -->
+
+
+
+    </div>
+    </body>
+</html>

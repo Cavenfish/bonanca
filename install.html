@@ -178,6 +178,14 @@
                         <h1 id="installation"><a class="header" href="#installation">Installation</a></h1>
 <pre><code class="language-bash">cargo add bonanca
 </code></pre>
+<p>Chain and oracle integrations are enabled through optional features:</p>
+<pre><code class="language-bash">cargo add bonanca --features evm,solana,oracle
+</code></pre>
+<ul>
+<li><code>evm</code> enables the EVM wallet and DeFi integrations.</li>
+<li><code>solana</code> enables the Solana wallet and DeFi integrations.</li>
+<li><code>oracle</code> enables the price feed clients.</li>
+</ul>
 
                     </main>
 
@@ -187,7 +195,7 @@
                                 <i class="fa fa-angle-left"></i>
                             </a>
 
-                            <a rel="next prefetch" href="wallets/index.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                            <a rel="next prefetch" href="evm/index.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                                 <i class="fa fa-angle-right"></i>
                             </a>
 
@@ -201,7 +209,7 @@
                         <i class="fa fa-angle-left"></i>
                     </a>
 
-                    <a rel="next prefetch" href="wallets/index.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                    <a rel="next prefetch" href="evm/index.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                         <i class="fa fa-angle-right"></i>
                     </a>
             </nav>

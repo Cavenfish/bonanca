@@ -1,0 +1,443 @@
+<!DOCTYPE HTML>
+<html lang="en" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>Raydium CLMM - Bonança Documentation</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="../../favicon.svg">
+        <link rel="shortcut icon" href="../../favicon.png">
+        <link rel="stylesheet" href="../../css/variables.css">
+        <link rel="stylesheet" href="../../css/general.css">
+        <link rel="stylesheet" href="../../css/chrome.css">
+        <link rel="stylesheet" href="../../css/print.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="../../FontAwesome/css/font-awesome.css">
+        <link rel="stylesheet" href="../../fonts/fonts.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="highlight-css" href="../../highlight.css">
+        <link rel="stylesheet" id="tomorrow-night-css" href="../../tomorrow-night.css">
+        <link rel="stylesheet" id="ayu-highlight-css" href="../../ayu-highlight.css">
+
+        <!-- Custom theme stylesheets -->
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "../../";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "../../searchindex.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="../../toc.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="../../toc.html"></iframe>
+            </noscript>
+            <div id="sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="menu-bar-hover-placeholder"></div>
+                <div id="menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="sidebar-toggle" class="icon-button" for="sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="sidebar">
+                            <i class="fa fa-bars"></i>
+                        </label>
+                        <button id="theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="theme-list">
+                            <i class="fa fa-paint-brush"></i>
+                        </button>
+                        <ul id="theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="ayu">Ayu</button></li>
+                        </ul>
+                        <button id="search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="searchbar">
+                            <i class="fa fa-search"></i>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Bonança Documentation</h1>
+
+                    <div class="right-buttons">
+                        <a href="../../print.html" title="Print this book" aria-label="Print this book">
+                            <i id="print-button" class="fa fa-print"></i>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="search-wrapper" class="hidden">
+                    <form id="searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <i class="fa fa-spinner fa-spin"></i>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="searchresults-outer" class="searchresults-outer hidden">
+                        <div id="searchresults-header" class="searchresults-header"></div>
+                        <ul id="searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="content" class="content">
+                    <main>
+                        <h1 id="raydium-clmm"><a class="header" href="#raydium-clmm">Raydium CLMM</a></h1>
+<p><code>RaydiumClmm</code> wraps the Raydium CLMM (concentrated liquidity AMM) program
+using Anchor bindings generated from the program IDL. It exposes instruction
+wrappers for swaps, positions, limit orders, rewards, fees, and pool
+administration, plus typed account readers.</p>
+<pre><code class="language-rust ignore">use bonanca::solana::defi::raydium_clmm::{RaydiumClmm, accounts, args};
+use bonanca::solana::SolWallet;</code></pre>
+<p>Program ID:</p>
+<pre><code class="language-text">CAMMCzo5YL8w4VFF8KVHrK22GGUsp5VTaW7grrKgrWqK
+</code></pre>
+<h2 id="constructor"><a class="header" href="#constructor">Constructor</a></h2>
+<pre><code class="language-rust ignore">RaydiumClmm::new(wallet: &amp;'a SolWallet) -&gt; RaydiumClmm&lt;'a&gt;
+RaydiumClmm::program_id(&amp;self) -&gt; Pubkey</code></pre>
+<ul>
+<li><code>new</code> borrows the wallet for the lifetime of the client. The constructor is
+infallible.</li>
+<li><code>program_id</code> returns the Raydium CLMM program ID (<code>ID</code> is also re-exported
+from the module).</li>
+</ul>
+<pre><code class="language-rust ignore">let wallet = SolWallet::load(
+    [/* 32 secret key bytes */],
+    "https://api.mainnet-beta.solana.com",
+)?;
+let clmm = RaydiumClmm::new(&amp;wallet);
+println!("CLMM program: {}", clmm.program_id());</code></pre>
+<h2 id="re-exported-types"><a class="header" href="#re-exported-types">Re-exported types</a></h2>
+<p>The module re-exports:</p>
+<ul>
+<li><code>ID</code>: the Raydium CLMM program ID.</li>
+<li><code>accounts</code>: generated instruction account structs (one per instruction).</li>
+<li><code>args</code>: generated instruction argument structs (one per instruction).</li>
+<li><code>CollectFeeOn</code>, <code>CreateCustomizableParams</code>, <code>InitializeRewardParam</code>:
+instruction helper types from the IDL.</li>
+<li>Account state types:
+<code>AmmConfig</code>, <code>DynamicFeeConfig</code>, <code>LimitOrderNonce</code>, <code>LimitOrderState</code>,
+<code>ObservationState</code>, <code>OperationState</code>, <code>PersonalPositionState</code>, <code>PoolState</code>,
+<code>ProtocolPositionState</code>, <code>SupportMintAssociated</code>, <code>TickArrayBitmapExtension</code>,
+and <code>TickArrayState</code>.</li>
+</ul>
+<p>Generated account structs derive <code>Default</code>, <code>Copy</code>, and <code>Clone</code>; each field is
+a <code>Pubkey</code> (or <code>Option&lt;Pubkey&gt;</code> for optional accounts). Generated arg structs
+also derive <code>Default</code> where the IDL permits it.</p>
+<h2 id="instruction-methods"><a class="header" href="#instruction-methods">Instruction methods</a></h2>
+<p>Every instruction method has the signature:</p>
+<pre><code class="language-rust ignore">async fn method_name(
+    &amp;self,
+    accounts: accounts::MethodName,
+    args: args::MethodName,
+) -&gt; Result&lt;SolTxnReceipt, SolErrors&gt;</code></pre>
+<p>The method builds a single instruction with the Raydium program ID, signs it
+with the wallet's keypair, sends and confirms it, and returns a
+<code>SolTxnReceipt</code>. It requires a loaded wallet and returns
+<code>SolErrors::MissingSigner</code> for a view-only wallet. Transaction-signing and
+RPC-send failures are returned as <code>SolErrors</code>.</p>
+<p>Only the wallet keypair signs the transaction. Instructions that require
+additional signers (for example <code>open_position</code>, where <code>position_nft_mint</code> is
+a signer in the IDL) will fail unless that signer is the wallet itself; such
+flows require building and signing the transaction at a lower level.</p>
+<h3 id="swaps"><a class="header" href="#swaps">Swaps</a></h3>
+<div class="table-wrapper"><table><thead><tr><th>Method</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>swap(&amp;self, accounts::Swap, args::Swap)</code></td><td>Swaps tokens in a CLMM pool. Args include raw <code>amount</code>, <code>other_amount_threshold</code>, <code>sqrt_price_limit_x64</code>, and <code>is_base_input</code>.</td></tr>
+<tr><td><code>swap_v2(&amp;self, accounts::SwapV2, args::SwapV2)</code></td><td>Swap variant with Token-2022 transfer-fee support.</td></tr>
+<tr><td><code>swap_router_base_in(&amp;self, accounts::SwapRouterBaseIn, args::SwapRouterBaseIn)</code></td><td>Router base-input swap.</td></tr>
+</tbody></table>
+</div>
+<h3 id="positions-and-liquidity"><a class="header" href="#positions-and-liquidity">Positions and liquidity</a></h3>
+<div class="table-wrapper"><table><thead><tr><th>Method</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>open_position(&amp;self, accounts::OpenPosition, args::OpenPosition)</code></td><td>Opens a new position NFT. Args include <code>tick_lower_index</code>, <code>tick_upper_index</code>, tick-array start indexes, <code>liquidity</code>, and <code>amount_0_max</code> / <code>amount_1_max</code>.</td></tr>
+<tr><td><code>open_position_v2(&amp;self, accounts::OpenPositionV2, args::OpenPositionV2)</code></td><td>Opens a position with Token-2022 support.</td></tr>
+<tr><td><code>open_position_with_token22_nft(&amp;self, accounts::OpenPositionWithToken22Nft, args::OpenPositionWithToken22Nft)</code></td><td>Opens a position with a Token-2022 NFT.</td></tr>
+<tr><td><code>close_position(&amp;self, accounts::ClosePosition, args::ClosePosition)</code></td><td>Closes a position NFT after liquidity and fees have been removed.</td></tr>
+<tr><td><code>increase_liquidity(&amp;self, accounts::IncreaseLiquidity, args::IncreaseLiquidity)</code></td><td>Adds liquidity to an existing position (<code>liquidity</code>, <code>amount_0_max</code>, <code>amount_1_max</code>).</td></tr>
+<tr><td><code>increase_liquidity_v2(&amp;self, accounts::IncreaseLiquidityV2, args::IncreaseLiquidityV2)</code></td><td>Adds liquidity with Token-2022 transfer-fee support.</td></tr>
+<tr><td><code>decrease_liquidity(&amp;self, accounts::DecreaseLiquidity, args::DecreaseLiquidity)</code></td><td>Removes liquidity from a position (<code>liquidity</code>, <code>amount_0_min</code>, <code>amount_1_min</code>).</td></tr>
+<tr><td><code>decrease_liquidity_v2(&amp;self, accounts::DecreaseLiquidityV2, args::DecreaseLiquidityV2)</code></td><td>Removes liquidity with Token-2022 transfer-fee support.</td></tr>
+<tr><td><code>close_protocol_position(&amp;self, accounts::CloseProtocolPosition, args::CloseProtocolPosition)</code></td><td>Closes a protocol position account.</td></tr>
+<tr><td><code>create_pool(&amp;self, accounts::CreatePool, args::CreatePool)</code></td><td>Creates a concentrated liquidity pool.</td></tr>
+<tr><td><code>create_customizable_pool(&amp;self, accounts::CreateCustomizablePool, args::CreateCustomizablePool)</code></td><td>Creates a pool with customizable parameters.</td></tr>
+<tr><td><code>create_support_mint_associated(&amp;self, accounts::CreateSupportMintAssociated, args::CreateSupportMintAssociated)</code></td><td>Creates a support-mint-associated account.</td></tr>
+</tbody></table>
+</div>
+<h3 id="limit-orders"><a class="header" href="#limit-orders">Limit orders</a></h3>
+<div class="table-wrapper"><table><thead><tr><th>Method</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>open_limit_order(&amp;self, accounts::OpenLimitOrder, args::OpenLimitOrder)</code></td><td>Opens a limit order.</td></tr>
+<tr><td><code>increase_limit_order(&amp;self, accounts::IncreaseLimitOrder, args::IncreaseLimitOrder)</code></td><td>Increases the amount of a limit order.</td></tr>
+<tr><td><code>decrease_limit_order(&amp;self, accounts::DecreaseLimitOrder, args::DecreaseLimitOrder)</code></td><td>Decreases the amount of a limit order.</td></tr>
+<tr><td><code>settle_limit_order(&amp;self, accounts::SettleLimitOrder, args::SettleLimitOrder)</code></td><td>Settles a filled limit order.</td></tr>
+<tr><td><code>close_limit_order(&amp;self, accounts::CloseLimitOrder, args::CloseLimitOrder)</code></td><td>Closes a fully unfilled limit order.</td></tr>
+</tbody></table>
+</div>
+<h3 id="rewards-and-fees"><a class="header" href="#rewards-and-fees">Rewards and fees</a></h3>
+<div class="table-wrapper"><table><thead><tr><th>Method</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>initialize_reward(&amp;self, accounts::InitializeReward, args::InitializeReward)</code></td><td>Initializes a reward token for a pool.</td></tr>
+<tr><td><code>set_reward_params(&amp;self, accounts::SetRewardParams, args::SetRewardParams)</code></td><td>Updates reward emissions parameters.</td></tr>
+<tr><td><code>update_reward_infos(&amp;self, accounts::UpdateRewardInfos, args::UpdateRewardInfos)</code></td><td>Updates reward growth info for a pool.</td></tr>
+<tr><td><code>collect_remaining_rewards(&amp;self, accounts::CollectRemainingRewards, args::CollectRemainingRewards)</code></td><td>Collects remaining reward tokens for a reward index.</td></tr>
+<tr><td><code>collect_fund_fee(&amp;self, accounts::CollectFundFee, args::CollectFundFee)</code></td><td>Collects fund fees from a pool.</td></tr>
+<tr><td><code>collect_protocol_fee(&amp;self, accounts::CollectProtocolFee, args::CollectProtocolFee)</code></td><td>Collects protocol fees from a pool.</td></tr>
+<tr><td><code>transfer_reward_owner(&amp;self, accounts::TransferRewardOwner, args::TransferRewardOwner)</code></td><td>Transfers ownership of a reward.</td></tr>
+</tbody></table>
+</div>
+<h3 id="configuration-and-administration"><a class="header" href="#configuration-and-administration">Configuration and administration</a></h3>
+<div class="table-wrapper"><table><thead><tr><th>Method</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>create_amm_config(&amp;self, accounts::CreateAmmConfig, args::CreateAmmConfig)</code></td><td>Creates an AMM config.</td></tr>
+<tr><td><code>update_amm_config(&amp;self, accounts::UpdateAmmConfig, args::UpdateAmmConfig)</code></td><td>Updates an AMM config parameter.</td></tr>
+<tr><td><code>create_dynamic_fee_config(&amp;self, accounts::CreateDynamicFeeConfig, args::CreateDynamicFeeConfig)</code></td><td>Creates a dynamic fee config.</td></tr>
+<tr><td><code>update_dynamic_fee_config(&amp;self, accounts::UpdateDynamicFeeConfig, args::UpdateDynamicFeeConfig)</code></td><td>Updates a dynamic fee config.</td></tr>
+<tr><td><code>create_operation_account(&amp;self, accounts::CreateOperationAccount, args::CreateOperationAccount)</code></td><td>Creates the program operation account.</td></tr>
+<tr><td><code>update_operation_account(&amp;self, accounts::UpdateOperationAccount, args::UpdateOperationAccount)</code></td><td>Updates the operation account.</td></tr>
+<tr><td><code>update_pool_status(&amp;self, accounts::UpdatePoolStatus, args::UpdatePoolStatus)</code></td><td>Enables or disables a pool.</td></tr>
+</tbody></table>
+</div>
+<h2 id="read-methods"><a class="header" href="#read-methods">Read methods</a></h2>
+<p>All read methods are <code>async</code>, take an account address as a base58 <code>&amp;str</code>, and
+return <code>Result&lt;StateType, SolErrors&gt;</code>.</p>
+<div class="table-wrapper"><table><thead><tr><th>Method</th><th>Returns</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>get_amm_config(&amp;self, address: &amp;str)</code></td><td><code>AmmConfig</code></td><td>Fetches the AMM config account.</td></tr>
+<tr><td><code>get_dynamic_fee_config(&amp;self, address: &amp;str)</code></td><td><code>DynamicFeeConfig</code></td><td>Fetches the dynamic fee config account.</td></tr>
+<tr><td><code>get_limit_order_nonce(&amp;self, address: &amp;str)</code></td><td><code>LimitOrderNonce</code></td><td>Fetches the limit order nonce account.</td></tr>
+<tr><td><code>get_limit_order(&amp;self, address: &amp;str)</code></td><td><code>LimitOrderState</code></td><td>Fetches the limit order state account.</td></tr>
+<tr><td><code>get_observation_state(&amp;self, address: &amp;str)</code></td><td><code>ObservationState</code></td><td>Fetches the observation state account.</td></tr>
+<tr><td><code>get_operation_state(&amp;self, address: &amp;str)</code></td><td><code>OperationState</code></td><td>Fetches the operation state account.</td></tr>
+<tr><td><code>get_personal_position(&amp;self, address: &amp;str)</code></td><td><code>PersonalPositionState</code></td><td>Fetches a personal position account.</td></tr>
+<tr><td><code>get_pool_state(&amp;self, address: &amp;str)</code></td><td><code>PoolState</code></td><td>Fetches the pool state account.</td></tr>
+<tr><td><code>get_protocol_position(&amp;self, address: &amp;str)</code></td><td><code>ProtocolPositionState</code></td><td>Fetches a protocol position account.</td></tr>
+<tr><td><code>get_support_mint_associated(&amp;self, address: &amp;str)</code></td><td><code>SupportMintAssociated</code></td><td>Fetches a support-mint-associated account.</td></tr>
+<tr><td><code>get_tick_array_bitmap_extension(&amp;self, address: &amp;str)</code></td><td><code>TickArrayBitmapExtension</code></td><td>Fetches the tick-array bitmap extension account.</td></tr>
+<tr><td><code>get_tick_array_state(&amp;self, address: &amp;str)</code></td><td><code>TickArrayState</code></td><td>Fetches a tick array state account.</td></tr>
+</tbody></table>
+</div>
+<p>Read helpers parse <code>address</code> with <code>Pubkey::from_str</code> (malformed addresses
+return <code>SolErrors::InvalidPublicKey</code>), fetch the account over RPC, and
+deserialize it. Deserialization failures return <code>SolErrors::GeneralError</code>.</p>
+<h2 id="examples"><a class="header" href="#examples">Examples</a></h2>
+<h3 id="read-a-pool-state"><a class="header" href="#read-a-pool-state">Read a pool state</a></h3>
+<pre><code class="language-rust ignore">use bonanca::solana::defi::raydium_clmm::RaydiumClmm;
+use bonanca::solana::SolWallet;
+
+let wallet = SolWallet::view(
+    "11111111111111111111111111111111", // replace with a real public key
+    "https://api.mainnet-beta.solana.com",
+)?;
+let clmm = RaydiumClmm::new(&amp;wallet);
+
+let pool = clmm
+    .get_pool_state("11111111111111111111111111111111") // replace with pool address
+    .await?;
+println!(
+    "tick={} liquidity={} mint0={} mint1={}",
+    pool.tick_current, pool.liquidity, pool.token_mint_0, pool.token_mint_1
+);</code></pre>
+<h3 id="swap-with-generated-accounts-and-args"><a class="header" href="#swap-with-generated-accounts-and-args">Swap with generated accounts and args</a></h3>
+<pre><code class="language-rust ignore">use std::str::FromStr;
+
+use bonanca::solana::defi::raydium_clmm::{accounts, args, RaydiumClmm};
+use bonanca::solana::SolWallet;
+use solana_sdk::pubkey::Pubkey;
+
+let wallet = SolWallet::load(
+    [/* 32 secret key bytes */],
+    "https://api.mainnet-beta.solana.com",
+)?;
+let clmm = RaydiumClmm::new(&amp;wallet);
+
+let swap_accounts = accounts::Swap {
+    payer: wallet.pubkey,
+    amm_config: Pubkey::from_str("AMM_CONFIG_ADDRESS")?,
+    pool_state: Pubkey::from_str("POOL_STATE_ADDRESS")?,
+    input_token_account: Pubkey::from_str("INPUT_TOKEN_ACCOUNT")?,
+    output_token_account: Pubkey::from_str("OUTPUT_TOKEN_ACCOUNT")?,
+    input_vault: Pubkey::from_str("INPUT_VAULT")?,
+    output_vault: Pubkey::from_str("OUTPUT_VAULT")?,
+    observation_state: Pubkey::from_str("OBSERVATION_STATE")?,
+    token_program: Pubkey::from_str("TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA")?,
+    tick_array: Pubkey::from_str("TICK_ARRAY")?,
+};
+
+let swap_args = args::Swap {
+    amount: 1_000_000,            // raw input units
+    other_amount_threshold: 0,    // set a real slippage bound
+    sqrt_price_limit_x64: 0,      // no price limit
+    is_base_input: true,
+};
+
+let receipt = clmm.swap(swap_accounts, swap_args).await?;
+println!("swap signature: {}", receipt.hash);</code></pre>
+<p>Constructing generated account structs requires <code>Pubkey</code> values. If you use
+<code>solana_sdk::pubkey::Pubkey</code> in your code, add <code>solana-sdk</code> as a direct
+dependency at a version compatible with the bindings (the workspace uses
+<code>solana-sdk = "5.0.0"</code>).</p>
+<h2 id="notes-and-pitfalls"><a class="header" href="#notes-and-pitfalls">Notes and pitfalls</a></h2>
+<ul>
+<li>All instruction wrappers are single-instruction transactions signed only by
+the wallet keypair. Extra signer accounts (such as a new NFT mint in
+<code>open_position</code>) cannot be signed, and instructions requiring a non-wallet
+authority will fail on-chain.</li>
+<li>Amounts and thresholds in <code>args::*</code> are raw on-chain integers. Use
+<code>SolWallet::format_token</code> / <code>parse_token</code> (or the mint's decimals) to
+convert from human amounts.</li>
+<li>Slippage bounds (<code>other_amount_threshold</code>, <code>amount_0_min</code>, <code>amount_1_min</code>,
+etc.) are caller-supplied. Zero or missing bounds disable protection.</li>
+<li>Set <code>sqrt_price_limit_x64</code> to <code>0</code> for no explicit price limit, or provide a
+valid in-range limit computed from the pool's current price/tick.</li>
+<li>Pool, vault, tick-array, and observation addresses must match the pool and
+direction you are swapping. Read <code>PoolState</code> first to obtain token mints,
+vaults, config, and observation key.</li>
+<li><code>get_*</code> helpers deserialize with the program's account type and return
+<code>SolErrors::GeneralError</code> if the address points to a different account.</li>
+<li>Transacting methods require a loaded wallet; view-only wallets return
+<code>SolErrors::MissingSigner</code>.</li>
+<li>Re-exported <code>accounts</code> and <code>args</code> structs are generated from the bundled IDL.
+Treat their field names and units as the program's ABI.</li>
+</ul>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="../../solana/defi/jupiter.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <i class="fa fa-angle-left"></i>
+                            </a>
+
+                            <a rel="next prefetch" href="../../solana/defi/raydium_cpmm.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <i class="fa fa-angle-right"></i>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="../../solana/defi/jupiter.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <i class="fa fa-angle-left"></i>
+                    </a>
+
+                    <a rel="next prefetch" href="../../solana/defi/raydium_cpmm.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <i class="fa fa-angle-right"></i>
+                    </a>
+            </nav>
+
+        </div>
+
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="../../elasticlunr.min.js"></script>
+        <script src="../../mark.min.js"></script>
+        <script src="../../searcher.js"></script>
+
+        <script src="../../clipboard.min.js"></script>
+        <script src="../../highlight.js"></script>
+        <script src="../../book.js"></script>
+
+        <!-- Custom JS scripts -->
+
+
+
+    </div>
+    </body>
+</html>

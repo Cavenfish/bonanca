@@ -3,7 +3,7 @@
     <head>
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
-        <title>DeFi - Bonança Documentation</title>
+        <title>CoinGecko - Bonança Documentation</title>
 
 
         <!-- Custom HTML head -->
@@ -175,18 +175,112 @@
 
                 <div id="content" class="content">
                     <main>
-                        <h1 id="defi"><a class="header" href="#defi">DeFi</a></h1>
-<p>Overview of protocol integrations and adapters provided by Bonanca. This section links into EVM and Solana integrations (Aave, 0x, CoW, Morpho, Jupiter, Kamino, etc.) and shows how to query markets, perform swaps, and manage vaults from Rust and Python.</p>
+                        <h1 id="coingecko"><a class="header" href="#coingecko">CoinGecko</a></h1>
+<p><code>CoinGecko</code> is an async client for the CoinGecko v3 API. It provides unit-price
+lookups by CoinGecko coin ID and OHLC candle data.</p>
+<pre><code class="language-rust ignore">use bonanca::oracle::{CoinGecko, CoinGeckoDays};</code></pre>
+<p>Base URL and authentication:</p>
+<ul>
+<li>Base URL: <code>https://api.coingecko.com/api/v3</code></li>
+<li>API key header: <code>x-cg-demo-api-key</code></li>
+<li><code>api_key</code> is the CoinGecko <strong>demo</strong> API key.</li>
+</ul>
+<h2 id="constructor"><a class="header" href="#constructor">Constructor</a></h2>
+<pre><code class="language-rust ignore">CoinGecko::new(api_key: String) -&gt; CoinGecko</code></pre>
+<p>The constructor is infallible. API and network errors surface from the async
+methods.</p>
+<pre><code class="language-rust ignore">let gecko = CoinGecko::new("your_coingecko_demo_api_key".to_string());</code></pre>
+<h2 id="methods"><a class="header" href="#methods">Methods</a></h2>
+<p>Both methods are <code>async</code> and return <code>Result&lt;_, OracleErrors&gt;</code>.</p>
+<div class="table-wrapper"><table><thead><tr><th>Method</th><th>Returns</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>get_token_price(&amp;self, id: &amp;str, amount: f64)</code></td><td><code>f64</code></td><td>Fetches the USD unit price for CoinGecko coin <code>id</code> at precision <code>"4"</code> and returns <code>price * amount</code>.</td></tr>
+<tr><td><code>get_ohlc_by_id(&amp;self, currency: &amp;str, id: &amp;str, days: CoinGeckoDays, precision: &amp;str)</code></td><td><code>Vec&lt;TokenOhlcData&gt;</code></td><td>Fetches OHLC candles for coin <code>id</code> in <code>currency</code> over <code>days</code> with decimal <code>precision</code>.</td></tr>
+</tbody></table>
+</div>
+<ul>
+<li><code>id</code> is a CoinGecko coin <strong>ID</strong> (for example <code>"bitcoin"</code>, <code>"ethereum"</code>, or
+<code>"solana"</code>), not a ticker symbol or contract address.</li>
+<li><code>get_token_price</code> always requests <code>vs_currencies=usd</code> and precision <code>"4"</code>.</li>
+<li><code>currency</code> is a CoinGecko currency code such as <code>"usd"</code> or <code>"eur"</code>.</li>
+<li><code>precision</code> is passed to CoinGecko as a string (for example <code>"2"</code> or <code>"4"</code>).</li>
+<li>API errors and response-decoding failures are wrapped in
+<code>OracleErrors::ApiRequest</code>.</li>
+</ul>
+<h3 id="coingeckodays"><a class="header" href="#coingeckodays"><code>CoinGeckoDays</code></a></h3>
+<div class="table-wrapper"><table><thead><tr><th>Variant</th><th>Days sent to API</th></tr></thead><tbody>
+<tr><td><code>CoinGeckoDays::Day</code></td><td><code>"1"</code></td></tr>
+<tr><td><code>CoinGeckoDays::Week</code></td><td><code>"7"</code></td></tr>
+<tr><td><code>CoinGeckoDays::TwoWeeks</code></td><td><code>"14"</code></td></tr>
+<tr><td><code>CoinGeckoDays::Month</code></td><td><code>"30"</code></td></tr>
+<tr><td><code>CoinGeckoDays::ThreeMonths</code></td><td><code>"90"</code></td></tr>
+<tr><td><code>CoinGeckoDays::HalfYear</code></td><td><code>"180"</code></td></tr>
+<tr><td><code>CoinGeckoDays::Year</code></td><td><code>"365"</code></td></tr>
+</tbody></table>
+</div>
+<h3 id="tokenohlcdata"><a class="header" href="#tokenohlcdata"><code>TokenOhlcData</code></a></h3>
+<p><code>TokenOhlcData</code> comes from <code>bonanca-api-lib</code> and is not re-exported by
+<code>bonanca::oracle</code>. It has four <code>f64</code> fields:</p>
+<div class="table-wrapper"><table><thead><tr><th>Field</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><code>open</code></td><td>Opening price for the candle interval.</td></tr>
+<tr><td><code>high</code></td><td>Highest price during the interval.</td></tr>
+<tr><td><code>low</code></td><td>Lowest price during the interval.</td></tr>
+<tr><td><code>close</code></td><td>Closing price for the interval.</td></tr>
+</tbody></table>
+</div>
+<p>The wrapper returns only these four OHLC values; the timestamp from each
+CoinGecko candle array is not included in <code>TokenOhlcData</code>.</p>
+<h2 id="examples"><a class="header" href="#examples">Examples</a></h2>
+<h3 id="get-a-token-price"><a class="header" href="#get-a-token-price">Get a token price</a></h3>
+<pre><code class="language-rust ignore">use bonanca::oracle::CoinGecko;
+
+let gecko = CoinGecko::new("your_coingecko_demo_api_key".to_string());
+
+let btc_unit_price = gecko.get_token_price("bitcoin", 1.0).await?;
+let btc_value = gecko.get_token_price("bitcoin", 0.5).await?;
+
+println!("1 BTC = ${btc_unit_price}");
+println!("0.5 BTC = ${btc_value}");</code></pre>
+<h3 id="get-ohlc-candles"><a class="header" href="#get-ohlc-candles">Get OHLC candles</a></h3>
+<pre><code class="language-rust ignore">use bonanca::oracle::{CoinGecko, CoinGeckoDays};
+
+let gecko = CoinGecko::new("your_coingecko_demo_api_key".to_string());
+
+let candles = gecko
+    .get_ohlc_by_id("usd", "ethereum", CoinGeckoDays::Week, "2")
+    .await?;
+
+for candle in &amp;candles {
+    println!(
+        "open={} high={} low={} close={}",
+        candle.open, candle.high, candle.low, candle.close
+    );
+}</code></pre>
+<h2 id="notes-and-pitfalls"><a class="header" href="#notes-and-pitfalls">Notes and pitfalls</a></h2>
+<ul>
+<li><strong>Panics on unexpected payloads.</strong> The underlying CoinGecko API client
+extracts <code>resp[id][currency]</code>, <code>resp[id]["{currency}_market_cap"]</code>, and OHLC
+values using <code>.unwrap()</code>. An unknown coin <code>id</code>, unsupported currency, API
+error payload, or malformed OHLC row will <strong>panic</strong> instead of returning
+<code>OracleErrors::ApiRequest</code>. Validate inputs and test error handling for your
+coin IDs/currencies.</li>
+<li><code>get_token_price</code> forces <code>currency = "usd"</code> and <code>precision = "4"</code>; you cannot
+request another currency or precision through this method.</li>
+<li><code>get_ohlc_by_id</code> drops candle timestamps and returns only <code>open</code>/<code>high</code>/
+<code>low</code>/<code>close</code>.</li>
+<li>The client performs no caching or retries and respects no rate limit beyond
+what the API enforces; CoinGecko demo keys have request quotas.</li>
+<li>Network access to <code>https://api.coingecko.com</code> is required.</li>
+</ul>
 
                     </main>
 
                     <nav class="nav-wrapper" aria-label="Page navigation">
                         <!-- Mobile navigation buttons -->
-                            <a rel="prev" href="../wallets/solana.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                            <a rel="prev" href="../oracle/index.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                                 <i class="fa fa-angle-left"></i>
                             </a>
 
-                            <a rel="next prefetch" href="../defi/evm.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                            <a rel="next prefetch" href="../oracle/coinmarketcap.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                                 <i class="fa fa-angle-right"></i>
                             </a>
 
@@ -196,11 +290,11 @@
             </div>
 
             <nav class="nav-wide-wrapper" aria-label="Page navigation">
-                    <a rel="prev" href="../wallets/solana.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                    <a rel="prev" href="../oracle/index.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                         <i class="fa fa-angle-left"></i>
                     </a>
 
-                    <a rel="next prefetch" href="../defi/evm.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                    <a rel="next prefetch" href="../oracle/coinmarketcap.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                         <i class="fa fa-angle-right"></i>
                     </a>
             </nav>

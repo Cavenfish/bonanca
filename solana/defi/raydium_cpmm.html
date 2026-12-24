@@ -1,0 +1,408 @@
+<!DOCTYPE HTML>
+<html lang="en" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>Raydium CPMM - Bonança Documentation</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="../../favicon.svg">
+        <link rel="shortcut icon" href="../../favicon.png">
+        <link rel="stylesheet" href="../../css/variables.css">
+        <link rel="stylesheet" href="../../css/general.css">
+        <link rel="stylesheet" href="../../css/chrome.css">
+        <link rel="stylesheet" href="../../css/print.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="../../FontAwesome/css/font-awesome.css">
+        <link rel="stylesheet" href="../../fonts/fonts.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="highlight-css" href="../../highlight.css">
+        <link rel="stylesheet" id="tomorrow-night-css" href="../../tomorrow-night.css">
+        <link rel="stylesheet" id="ayu-highlight-css" href="../../ayu-highlight.css">
+
+        <!-- Custom theme stylesheets -->
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "../../";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "../../searchindex.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="../../toc.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="../../toc.html"></iframe>
+            </noscript>
+            <div id="sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="menu-bar-hover-placeholder"></div>
+                <div id="menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="sidebar-toggle" class="icon-button" for="sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="sidebar">
+                            <i class="fa fa-bars"></i>
+                        </label>
+                        <button id="theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="theme-list">
+                            <i class="fa fa-paint-brush"></i>
+                        </button>
+                        <ul id="theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="ayu">Ayu</button></li>
+                        </ul>
+                        <button id="search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="searchbar">
+                            <i class="fa fa-search"></i>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Bonança Documentation</h1>
+
+                    <div class="right-buttons">
+                        <a href="../../print.html" title="Print this book" aria-label="Print this book">
+                            <i id="print-button" class="fa fa-print"></i>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="search-wrapper" class="hidden">
+                    <form id="searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <i class="fa fa-spinner fa-spin"></i>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="searchresults-outer" class="searchresults-outer hidden">
+                        <div id="searchresults-header" class="searchresults-header"></div>
+                        <ul id="searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="content" class="content">
+                    <main>
+                        <h1 id="raydium-cpmm"><a class="header" href="#raydium-cpmm">Raydium CPMM</a></h1>
+<p><code>RaydiumCpmm</code> wraps the Raydium CPMM (constant product AMM) program using
+Anchor bindings generated from the program IDL. It exposes instruction
+wrappers for swaps, deposits/withdrawals, pool creation, fee collection, and
+administration, plus typed account readers.</p>
+<pre><code class="language-rust ignore">use bonanca::solana::defi::raydium_cpmm::{RaydiumCpmm, accounts, args};
+use bonanca::solana::SolWallet;</code></pre>
+<p>Program ID:</p>
+<pre><code class="language-text">CPMMoo8L3F4NbTegBCKVNunggL7H1ZpdTHKxQB5qKP1C
+</code></pre>
+<h2 id="constructor"><a class="header" href="#constructor">Constructor</a></h2>
+<pre><code class="language-rust ignore">RaydiumCpmm::new(wallet: &amp;'a SolWallet) -&gt; RaydiumCpmm&lt;'a&gt;
+RaydiumCpmm::program_id(&amp;self) -&gt; Pubkey</code></pre>
+<ul>
+<li><code>new</code> borrows the wallet for the lifetime of the client. The constructor is
+infallible.</li>
+<li><code>program_id</code> returns the Raydium CPMM program ID (<code>ID</code> is also re-exported
+from the module).</li>
+</ul>
+<pre><code class="language-rust ignore">let wallet = SolWallet::load(
+    [/* 32 secret key bytes */],
+    "https://api.mainnet-beta.solana.com",
+)?;
+let cpmm = RaydiumCpmm::new(&amp;wallet);
+println!("CPMM program: {}", cpmm.program_id());</code></pre>
+<h2 id="re-exported-types"><a class="header" href="#re-exported-types">Re-exported types</a></h2>
+<p>The module re-exports:</p>
+<ul>
+<li><code>ID</code>: the Raydium CPMM program ID.</li>
+<li><code>accounts</code>: generated instruction account structs (one per instruction).</li>
+<li><code>args</code>: generated instruction argument structs (one per instruction).</li>
+<li><code>CreatorFeeOn</code>, <code>Observation</code>: helper types from the IDL.</li>
+<li>Account state types: <code>AmmConfig</code>, <code>ObservationState</code>, <code>Permission</code>, and
+<code>PoolState</code>.</li>
+</ul>
+<p>Generated account structs derive <code>Default</code>, <code>Copy</code>, and <code>Clone</code>; each field is
+a <code>Pubkey</code> (or <code>Option&lt;Pubkey&gt;</code> for optional accounts). Generated arg structs
+also derive <code>Default</code> where the IDL permits it.</p>
+<h2 id="instruction-methods"><a class="header" href="#instruction-methods">Instruction methods</a></h2>
+<p>Every instruction method has the signature:</p>
+<pre><code class="language-rust ignore">async fn method_name(
+    &amp;self,
+    accounts: accounts::MethodName,
+    args: args::MethodName,
+) -&gt; Result&lt;SolTxnReceipt, SolErrors&gt;</code></pre>
+<p>The method builds a single instruction with the Raydium program ID, signs it
+with the wallet's keypair, sends and confirms it, and returns a
+<code>SolTxnReceipt</code>. It requires a loaded wallet and returns
+<code>SolErrors::MissingSigner</code> for a view-only wallet. Transaction-signing and
+RPC-send failures are returned as <code>SolErrors</code>.</p>
+<p>Only the wallet keypair signs the transaction. Instructions that require
+additional signers cannot complete through the wrapper unless the extra signer
+is the wallet itself.</p>
+<h3 id="swaps"><a class="header" href="#swaps">Swaps</a></h3>
+<div class="table-wrapper"><table><thead><tr><th>Method</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>swap_base_input(&amp;self, accounts::SwapBaseInput, args::SwapBaseInput)</code></td><td>Swaps with a fixed input amount. Args: <code>amount_in</code>, <code>minimum_amount_out</code> (raw units).</td></tr>
+<tr><td><code>swap_base_output(&amp;self, accounts::SwapBaseOutput, args::SwapBaseOutput)</code></td><td>Swaps with a fixed output amount. Args include <code>max_amount_in</code> and <code>amount_out</code> (raw units).</td></tr>
+</tbody></table>
+</div>
+<h3 id="liquidity-and-pools"><a class="header" href="#liquidity-and-pools">Liquidity and pools</a></h3>
+<div class="table-wrapper"><table><thead><tr><th>Method</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>initialize(&amp;self, accounts::Initialize, args::Initialize)</code></td><td>Creates a pool for a token pair with initial amounts and open time.</td></tr>
+<tr><td><code>initialize_with_permission(&amp;self, accounts::InitializeWithPermission, args::InitializeWithPermission)</code></td><td>Creates a pool with a permission account.</td></tr>
+<tr><td><code>deposit(&amp;self, accounts::Deposit, args::Deposit)</code></td><td>Deposits tokens into a pool and mints LP tokens. Args: <code>lp_token_amount</code>, <code>maximum_token_0_amount</code>, <code>maximum_token_1_amount</code>.</td></tr>
+<tr><td><code>withdraw(&amp;self, accounts::Withdraw, args::Withdraw)</code></td><td>Burns LP tokens and withdraws tokens from a pool. Args: <code>lp_token_amount</code>, <code>minimum_token_0_amount</code>, <code>minimum_token_1_amount</code>.</td></tr>
+</tbody></table>
+</div>
+<h3 id="fees-and-permissions"><a class="header" href="#fees-and-permissions">Fees and permissions</a></h3>
+<div class="table-wrapper"><table><thead><tr><th>Method</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>collect_creator_fee(&amp;self, accounts::CollectCreatorFee, args::CollectCreatorFee)</code></td><td>Collects the creator fee.</td></tr>
+<tr><td><code>collect_fund_fee(&amp;self, accounts::CollectFundFee, args::CollectFundFee)</code></td><td>Collects fund fees accrued to a pool.</td></tr>
+<tr><td><code>collect_protocol_fee(&amp;self, accounts::CollectProtocolFee, args::CollectProtocolFee)</code></td><td>Collects protocol fees accrued to a pool.</td></tr>
+<tr><td><code>create_permission_pda(&amp;self, accounts::CreatePermissionPda, args::CreatePermissionPda)</code></td><td>Creates a permission account.</td></tr>
+<tr><td><code>close_permission_pda(&amp;self, accounts::ClosePermissionPda, args::ClosePermissionPda)</code></td><td>Closes a permission account.</td></tr>
+</tbody></table>
+</div>
+<h3 id="configuration-and-administration"><a class="header" href="#configuration-and-administration">Configuration and administration</a></h3>
+<div class="table-wrapper"><table><thead><tr><th>Method</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>create_amm_config(&amp;self, accounts::CreateAmmConfig, args::CreateAmmConfig)</code></td><td>Creates a new AMM configuration.</td></tr>
+<tr><td><code>update_amm_config(&amp;self, accounts::UpdateAmmConfig, args::UpdateAmmConfig)</code></td><td>Updates parameters on an AMM configuration.</td></tr>
+<tr><td><code>update_pool_status(&amp;self, accounts::UpdatePoolStatus, args::UpdatePoolStatus)</code></td><td>Updates the status of a pool.</td></tr>
+</tbody></table>
+</div>
+<h2 id="read-methods"><a class="header" href="#read-methods">Read methods</a></h2>
+<p>All read methods are <code>async</code>, take an account address as a base58 <code>&amp;str</code>, and
+return <code>Result&lt;StateType, SolErrors&gt;</code>.</p>
+<div class="table-wrapper"><table><thead><tr><th>Method</th><th>Returns</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>get_amm_config(&amp;self, address: &amp;str)</code></td><td><code>AmmConfig</code></td><td>Fetches the AMM config account.</td></tr>
+<tr><td><code>get_observation_state(&amp;self, address: &amp;str)</code></td><td><code>ObservationState</code></td><td>Fetches the observation state account.</td></tr>
+<tr><td><code>get_permission(&amp;self, address: &amp;str)</code></td><td><code>Permission</code></td><td>Fetches the permission account.</td></tr>
+<tr><td><code>get_pool_state(&amp;self, address: &amp;str)</code></td><td><code>PoolState</code></td><td>Fetches the pool state account.</td></tr>
+</tbody></table>
+</div>
+<p>Read helpers parse <code>address</code> with <code>Pubkey::from_str</code> (malformed addresses
+return <code>SolErrors::InvalidPublicKey</code>), fetch the account over RPC, and
+deserialize it. Deserialization failures return <code>SolErrors::GeneralError</code>.</p>
+<h2 id="examples"><a class="header" href="#examples">Examples</a></h2>
+<h3 id="read-a-pool-state"><a class="header" href="#read-a-pool-state">Read a pool state</a></h3>
+<pre><code class="language-rust ignore">use bonanca::solana::defi::raydium_cpmm::RaydiumCpmm;
+use bonanca::solana::SolWallet;
+
+let wallet = SolWallet::view(
+    "11111111111111111111111111111111", // replace with a real public key
+    "https://api.mainnet-beta.solana.com",
+)?;
+let cpmm = RaydiumCpmm::new(&amp;wallet);
+
+let pool = cpmm
+    .get_pool_state("11111111111111111111111111111111") // replace with pool address
+    .await?;
+println!(
+    "mint0={} mint1={} lp_supply={} status={}",
+    pool.token_0_mint, pool.token_1_mint, pool.lp_supply, pool.status
+);</code></pre>
+<h3 id="swap-with-a-fixed-input-amount"><a class="header" href="#swap-with-a-fixed-input-amount">Swap with a fixed input amount</a></h3>
+<pre><code class="language-rust ignore">use std::str::FromStr;
+
+use bonanca::solana::defi::raydium_cpmm::{accounts, args, RaydiumCpmm};
+use bonanca::solana::SolWallet;
+use solana_sdk::pubkey::Pubkey;
+
+let wallet = SolWallet::load(
+    [/* 32 secret key bytes */],
+    "https://api.mainnet-beta.solana.com",
+)?;
+let cpmm = RaydiumCpmm::new(&amp;wallet);
+
+let swap_accounts = accounts::SwapBaseInput {
+    payer: wallet.pubkey,
+    authority: Pubkey::from_str("POOL_VAULT_AUTHORITY")?,
+    amm_config: Pubkey::from_str("AMM_CONFIG_ADDRESS")?,
+    pool_state: Pubkey::from_str("POOL_STATE_ADDRESS")?,
+    input_token_account: Pubkey::from_str("INPUT_TOKEN_ACCOUNT")?,
+    output_token_account: Pubkey::from_str("OUTPUT_TOKEN_ACCOUNT")?,
+    input_vault: Pubkey::from_str("INPUT_VAULT")?,
+    output_vault: Pubkey::from_str("OUTPUT_VAULT")?,
+    input_token_program: Pubkey::from_str("TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA")?,
+    output_token_program: Pubkey::from_str("TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA")?,
+    input_token_mint: Pubkey::from_str("INPUT_MINT")?,
+    output_token_mint: Pubkey::from_str("OUTPUT_MINT")?,
+    observation_state: Pubkey::from_str("OBSERVATION_STATE")?,
+};
+
+let swap_args = args::SwapBaseInput {
+    amount_in: 1_000_000,      // raw input units
+    minimum_amount_out: 0,     // set a real slippage bound
+};
+
+let receipt = cpmm.swap_base_input(swap_accounts, swap_args).await?;
+println!("swap signature: {}", receipt.hash);</code></pre>
+<p>Constructing generated account structs requires <code>Pubkey</code> values. If you use
+<code>solana_sdk::pubkey::Pubkey</code> in your code, add <code>solana-sdk</code> as a direct
+dependency at a version compatible with the bindings (the workspace uses
+<code>solana-sdk = "5.0.0"</code>).</p>
+<h2 id="notes-and-pitfalls"><a class="header" href="#notes-and-pitfalls">Notes and pitfalls</a></h2>
+<ul>
+<li>All instruction wrappers are single-instruction transactions signed only by
+the wallet keypair. Instructions requiring extra signers or a non-wallet
+authority cannot be completed through the wrapper.</li>
+<li>Amounts in <code>args::*</code> are raw on-chain units. Use
+<code>SolWallet::format_token</code> / <code>parse_token</code> (or the mint's decimals) to convert
+human amounts.</li>
+<li>Slippage bounds (<code>minimum_amount_out</code>, <code>maximum_token_0_amount</code>, etc.) are
+caller-supplied. Zero bounds disable protection.</li>
+<li>Pool accounts (<code>amm_config</code>, <code>pool_state</code>, vaults, mints, observation
+state, and the <code>authority</code> PDA) must match the pool and swap direction.
+Read <code>PoolState</code> first to verify mints, vaults, observation key, and
+programs.</li>
+<li><code>initialize</code> requires <code>token_0_mint</code> to sort below <code>token_1_mint</code> by public
+key; the pool's derived <code>authority</code>, vaults, LP mint, and observation state
+must match the program's PDAs.</li>
+<li><code>get_*</code> helpers deserialize with the program's account type and return
+<code>SolErrors::GeneralError</code> if the address points to a different account.</li>
+<li>Transacting methods require a loaded wallet; view-only wallets return
+<code>SolErrors::MissingSigner</code>.</li>
+<li>Re-exported <code>accounts</code> and <code>args</code> structs are generated from the bundled IDL.
+Treat their field names and units as the program's ABI.</li>
+</ul>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="../../solana/defi/raydium_clmm.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <i class="fa fa-angle-left"></i>
+                            </a>
+
+                            <a rel="next prefetch" href="../../oracle/index.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <i class="fa fa-angle-right"></i>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="../../solana/defi/raydium_clmm.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <i class="fa fa-angle-left"></i>
+                    </a>
+
+                    <a rel="next prefetch" href="../../oracle/index.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <i class="fa fa-angle-right"></i>
+                    </a>
+            </nav>
+
+        </div>
+
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="../../elasticlunr.min.js"></script>
+        <script src="../../mark.min.js"></script>
+        <script src="../../searcher.js"></script>
+
+        <script src="../../clipboard.min.js"></script>
+        <script src="../../highlight.js"></script>
+        <script src="../../book.js"></script>
+
+        <!-- Custom JS scripts -->
+
+
+
+    </div>
+    </body>
+</html>

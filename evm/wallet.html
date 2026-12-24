@@ -1,0 +1,408 @@
+<!DOCTYPE HTML>
+<html lang="en" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>EVM Wallet - Bonança Documentation</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="../favicon.svg">
+        <link rel="shortcut icon" href="../favicon.png">
+        <link rel="stylesheet" href="../css/variables.css">
+        <link rel="stylesheet" href="../css/general.css">
+        <link rel="stylesheet" href="../css/chrome.css">
+        <link rel="stylesheet" href="../css/print.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="../FontAwesome/css/font-awesome.css">
+        <link rel="stylesheet" href="../fonts/fonts.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="highlight-css" href="../highlight.css">
+        <link rel="stylesheet" id="tomorrow-night-css" href="../tomorrow-night.css">
+        <link rel="stylesheet" id="ayu-highlight-css" href="../ayu-highlight.css">
+
+        <!-- Custom theme stylesheets -->
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "../";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "../searchindex.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="../toc.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="../toc.html"></iframe>
+            </noscript>
+            <div id="sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="menu-bar-hover-placeholder"></div>
+                <div id="menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="sidebar-toggle" class="icon-button" for="sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="sidebar">
+                            <i class="fa fa-bars"></i>
+                        </label>
+                        <button id="theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="theme-list">
+                            <i class="fa fa-paint-brush"></i>
+                        </button>
+                        <ul id="theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="ayu">Ayu</button></li>
+                        </ul>
+                        <button id="search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="searchbar">
+                            <i class="fa fa-search"></i>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Bonança Documentation</h1>
+
+                    <div class="right-buttons">
+                        <a href="../print.html" title="Print this book" aria-label="Print this book">
+                            <i id="print-button" class="fa fa-print"></i>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="search-wrapper" class="hidden">
+                    <form id="searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <i class="fa fa-spinner fa-spin"></i>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="searchresults-outer" class="searchresults-outer hidden">
+                        <div id="searchresults-header" class="searchresults-header"></div>
+                        <ul id="searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="content" class="content">
+                    <main>
+                        <h1 id="evm-wallet"><a class="header" href="#evm-wallet">EVM Wallet</a></h1>
+<p><code>bonanca::evm::EvmWallet</code> is the EVM wallet used by every EVM DeFi client. A
+wallet always holds an RPC provider and an address. A <strong>loaded</strong> wallet also
+holds a local signer; a <strong>view-only</strong> wallet does not.</p>
+<h2 id="fields"><a class="header" href="#fields">Fields</a></h2>
+<pre><code class="language-rust ignore">pub struct EvmWallet {
+    pub signer: Option&lt;LocalSigner&lt;SigningKey&gt;&gt;,
+    pub client: DynProvider,
+    pub pubkey: Address,
+}</code></pre>
+<ul>
+<li><code>pubkey</code>: the wallet's public Ethereum address.</li>
+<li><code>client</code>: the Alloy provider used for RPC calls and sending transactions.</li>
+<li><code>signer</code>: <code>Some(...)</code> for a loaded wallet, <code>None</code> for a view-only wallet.</li>
+</ul>
+<h2 id="constructors"><a class="header" href="#constructors">Constructors</a></h2>
+<h3 id="inherent-constructors"><a class="header" href="#inherent-constructors">Inherent constructors</a></h3>
+<pre><code class="language-rust ignore">EvmWallet::view(pubkey: &amp;str, rpc: &amp;str) -&gt; Result&lt;EvmWallet, EvmErrors&gt;
+EvmWallet::load(pkey: [u8; 32], rpc: &amp;str) -&gt; Result&lt;EvmWallet, EvmErrors&gt;</code></pre>
+<ul>
+<li><code>EvmWallet::view</code>: creates a view-only wallet from a hex address.</li>
+<li><code>EvmWallet::load</code>: creates a signing wallet from raw 32-byte private key
+material. The provider is configured with that signer.</li>
+</ul>
+<pre><code class="language-rust ignore">use bonanca::evm::EvmWallet;
+
+let watcher = EvmWallet::view(
+    "0x0000000000000000000000000000000000000000",
+    "https://eth-mainnet.example.com",
+)?;
+
+let signer = EvmWallet::load(
+    [/* 32 private key bytes */],
+    "https://eth-mainnet.example.com",
+)?;</code></pre>
+<p>Prefer a <code>KeyVault</code> over raw private key bytes. Never hardcode private keys.</p>
+<h3 id="keyvault-constructors"><a class="header" href="#keyvault-constructors">KeyVault constructors</a></h3>
+<p><code>EvmWallet</code> implements the keyvault HD wallet traits:</p>
+<pre><code class="language-rust ignore">HdWalletView&lt;T, u32, EvmErrors&gt;  // view(keyvault, rpc, child)
+HdWalletView&lt;T, &amp;str, EvmErrors&gt; // view(keyvault, rpc, path)
+HdWalletLoad&lt;T, u32, EvmErrors&gt;  // load(keyvault, rpc, child, password)
+HdWalletLoad&lt;T, &amp;str, EvmErrors&gt; // load(keyvault, rpc, path, password)</code></pre>
+<p><code>T</code> is any <code>AsRef&lt;Path&gt;</code>, such as <code>&amp;str</code>, <code>String</code>, or <code>&amp;Path</code>.</p>
+<p>The derivations use:</p>
+<pre><code class="language-text">m/44'/60'/{child}'/0/0
+</code></pre>
+<ul>
+<li><code>child</code> is placed in the third, hardened path component.</li>
+<li>The path string variant accepts any secp256k1 path, such as
+<code>"m/44'/60'/0'/0/0"</code>.</li>
+</ul>
+<p>Behavior differences:</p>
+<ul>
+<li><strong>View constructor</strong>: only loads the vault JSON and reads <code>chain_keys</code>.
+It does <strong>not</strong> decrypt the seed. If the path is missing from
+<code>chain_keys</code>, the call fails with <code>KeyVaultErrors::MissingPublicKey</code>.</li>
+<li><strong>Load constructor</strong>: loads and decrypts the vault with <code>password</code>,
+derives the child key, and attaches a signer. If <code>chain_keys</code> does not
+already contain the path, it adds <code>pubkey</code> and writes the vault file back
+to disk.</li>
+</ul>
+<p>The HD wallet traits live in <code>bonanca-keyvault</code> and are not re-exported by the
+<code>bonanca</code> facade. Add <code>bonanca-keyvault</code> as a direct dependency to call the
+KeyVault constructors:</p>
+<pre><code class="language-rust ignore">use bonanca::evm::EvmWallet;
+use bonanca_keyvault::HdWalletLoad;
+
+let wallet: EvmWallet = HdWalletLoad::load(
+    "vault.json",                    // keyvault file path
+    "https://eth-mainnet.example.com",
+    0u32,                            // child account
+    "vault password",
+)?;</code></pre>
+<p>Useful trait paths:</p>
+<pre><code class="language-rust ignore">use bonanca_keyvault::{HdWalletLoad, HdWalletView};
+
+let watcher = &lt;EvmWallet as HdWalletView&lt;&amp;str, u32, _&gt;&gt;::view(
+    "vault.json",
+    "https://eth-mainnet.example.com",
+    0,
+)?;
+
+let signer = &lt;EvmWallet as HdWalletLoad&lt;&amp;str, &amp;str, _&gt;&gt;::load(
+    "vault.json",
+    "https://eth-mainnet.example.com",
+    "m/44'/60'/0'/0/0",
+    "vault password",
+)?;</code></pre>
+<h2 id="reference-wallet-methods"><a class="header" href="#reference-wallet-methods">Reference: wallet methods</a></h2>
+<p>All methods are on <code>EvmWallet</code>. <code>async</code> methods must be awaited. Amounts shown
+as <code>f64</code> are human-readable token units; amounts shown as <code>U256</code> are raw
+on-chain units.</p>
+<h3 id="address-signing-and-raw-transactions"><a class="header" href="#address-signing-and-raw-transactions">Address, signing, and raw transactions</a></h3>
+<div class="table-wrapper"><table><thead><tr><th>Method</th><th>Requires signer</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>get_pubkey(&amp;self) -&gt; Result&lt;String, EvmErrors&gt;</code></td><td>No</td><td>Returns the address as a string.</td></tr>
+<tr><td><code>parse_native(&amp;self, amount: f64) -&gt; Result&lt;U256, EvmErrors&gt;</code></td><td>No</td><td>Converts ETH (<code>f64</code>) to wei (<code>U256</code>).</td></tr>
+<tr><td><code>format_native(&amp;self, amount: U256) -&gt; Result&lt;f64, EvmErrors&gt;</code></td><td>No</td><td>Converts wei (<code>U256</code>) to ETH (<code>f64</code>).</td></tr>
+<tr><td><code>parse_token(&amp;self, amount: f64, token: &amp;str) -&gt; Result&lt;U256, EvmErrors&gt;</code> (async)</td><td>No</td><td>Converts human token amount to raw units using on-chain decimals.</td></tr>
+<tr><td><code>format_token(&amp;self, amount: U256, token: &amp;str) -&gt; Result&lt;f64, EvmErrors&gt;</code> (async)</td><td>No</td><td>Converts raw token units to human amount using on-chain decimals.</td></tr>
+<tr><td><code>sign_hash(&amp;self, hash: &amp;FixedBytes&lt;32&gt;) -&gt; Result&lt;Signature, EvmErrors&gt;</code> (async)</td><td>Yes</td><td>Signs a 32-byte hash with the local signer.</td></tr>
+<tr><td><code>sign_and_send(&amp;self, txn: TransactionRequest) -&gt; Result&lt;TransactionReceipt, EvmErrors&gt;</code> (async)</td><td>Yes</td><td>Sends a transaction through the signing provider and waits for its receipt.</td></tr>
+</tbody></table>
+</div>
+<h3 id="balances-and-transfers"><a class="header" href="#balances-and-transfers">Balances and transfers</a></h3>
+<div class="table-wrapper"><table><thead><tr><th>Method</th><th>Requires signer</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>balance(&amp;self) -&gt; Result&lt;f64, EvmErrors&gt;</code> (async)</td><td>No</td><td>Native gas token balance in human units (for example ETH).</td></tr>
+<tr><td><code>token_balance(&amp;self, token: &amp;str) -&gt; Result&lt;f64, EvmErrors&gt;</code> (async)</td><td>No</td><td>ERC-20 balance in human units using the token's decimals.</td></tr>
+<tr><td><code>transfer(&amp;self, to: &amp;str, amount: f64) -&gt; Result&lt;TransactionReceipt, EvmErrors&gt;</code> (async)</td><td>Yes</td><td>Transfers native gas token to <code>to</code>.</td></tr>
+<tr><td><code>transfer_token(&amp;self, token: &amp;str, amount: f64, to: &amp;str) -&gt; Result&lt;TransactionReceipt, EvmErrors&gt;</code> (async)</td><td>Yes</td><td>Transfers an ERC-20 token to <code>to</code>.</td></tr>
+<tr><td><code>transfer_all_tokens(&amp;self, token: &amp;str, to: &amp;str) -&gt; Result&lt;(), EvmErrors&gt;</code> (async)</td><td>Yes</td><td>Transfers the full ERC-20 balance; no-op when the balance is zero.</td></tr>
+<tr><td><code>close(&amp;self, to: &amp;str) -&gt; Result&lt;(), EvmErrors&gt;</code> (async)</td><td>Yes</td><td>Sweeps the native balance to <code>to</code>, keeping back the estimated gas fee plus a 2% buffer.</td></tr>
+</tbody></table>
+</div>
+<h3 id="erc-20-approvals"><a class="header" href="#erc-20-approvals">ERC-20 approvals</a></h3>
+<div class="table-wrapper"><table><thead><tr><th>Method</th><th>Requires signer</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>approve_token_spending(&amp;self, token: &amp;str, spender: &amp;str, amount: f64) -&gt; Result&lt;(), EvmErrors&gt;</code> (async)</td><td>Yes</td><td>Approves <code>spender</code> for <code>amount</code> of <code>token</code>, scaling by the token's decimals. Waits for confirmation.</td></tr>
+<tr><td><code>get_token_allowance(&amp;self, token: &amp;str, spender: &amp;str) -&gt; Result&lt;f64, EvmErrors&gt;</code> (async)</td><td>No</td><td>Returns the current allowance in human token units.</td></tr>
+</tbody></table>
+</div>
+<h2 id="examples"><a class="header" href="#examples">Examples</a></h2>
+<h3 id="read-balances"><a class="header" href="#read-balances">Read balances</a></h3>
+<pre><code class="language-rust ignore">use bonanca::evm::EvmWallet;
+
+let wallet = EvmWallet::view(
+    "0x0000000000000000000000000000000000000000",
+    "https://eth-mainnet.example.com",
+)?;
+
+let eth = wallet.balance().await?;
+let usdc = wallet
+    .token_balance("0xA0b86991c6218b36c1d19D4454a3459C338EDeF78")
+    .await?;
+
+println!("ETH: {eth}, USDC: {usdc}");</code></pre>
+<h3 id="approve-transfer-and-swap-raw-amounts"><a class="header" href="#approve-transfer-and-swap-raw-amounts">Approve, transfer, and swap raw amounts</a></h3>
+<pre><code class="language-rust ignore">use bonanca::evm::EvmWallet;
+
+let wallet = EvmWallet::load(
+    [/* 32 private key bytes */],
+    "https://eth-mainnet.example.com",
+)?;
+
+let usdc = "0xA0b86991c6218b36c1d19D445a3459C338EDeF78";
+let recipient = "0x0000000000000000000000000000000000000000";
+let router = "0x7a250d5630B4cF539739dF2C5dAcb4c659F2488D";
+
+// Convert 2.5 human USDC units to raw token units.
+let raw_amount = wallet.parse_token(2.5, usdc).await?;
+println!("raw amount: {raw_amount}");
+
+// Approve the router to spend 2.5 USDC.
+wallet.approve_token_spending(usdc, router, 2.5).await?;
+
+// Transfer 1.0 USDC to another address.
+let receipt = wallet.transfer_token(usdc, 1.0, recipient).await?;
+println!("tx hash: {:?}", receipt.transaction_hash);</code></pre>
+<h3 id="sign-and-send-a-custom-transaction"><a class="header" href="#sign-and-send-a-custom-transaction">Sign and send a custom transaction</a></h3>
+<pre><code class="language-rust ignore">use alloy::rpc::types::TransactionRequest;
+use bonanca::evm::EvmWallet;
+
+let wallet = EvmWallet::load(
+    [/* 32 private key bytes */],
+    "https://eth-mainnet.example.com",
+)?;
+
+let txn = TransactionRequest::default()
+    .with_to("0x0000000000000000000000000000000000000000".parse()?)
+    .with_value(wallet.parse_native(0.01)?);
+
+let receipt = wallet.sign_and_send(txn).await?;</code></pre>
+<h2 id="error-behavior"><a class="header" href="#error-behavior">Error behavior</a></h2>
+<ul>
+<li>Methods marked "Requires signer" return <code>EvmErrors::MissingSigner</code> when
+called on a view-only wallet.</li>
+<li>KeyVault errors are wrapped in <code>EvmErrors::KeyVault(KeyVaultErrors)</code>.</li>
+<li>Invalid addresses, RPC URLs, units, and signatures return the corresponding
+<code>EvmErrors</code> variant listed in the <a href="./index.html#errors">EVM index</a>.</li>
+</ul>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="../evm/index.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <i class="fa fa-angle-left"></i>
+                            </a>
+
+                            <a rel="next prefetch" href="../evm/defi/index.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <i class="fa fa-angle-right"></i>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="../evm/index.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <i class="fa fa-angle-left"></i>
+                    </a>
+
+                    <a rel="next prefetch" href="../evm/defi/index.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <i class="fa fa-angle-right"></i>
+                    </a>
+            </nav>
+
+        </div>
+
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="../elasticlunr.min.js"></script>
+        <script src="../mark.min.js"></script>
+        <script src="../searcher.js"></script>
+
+        <script src="../clipboard.min.js"></script>
+        <script src="../highlight.js"></script>
+        <script src="../book.js"></script>
+
+        <!-- Custom JS scripts -->
+
+
+
+    </div>
+    </body>
+</html>

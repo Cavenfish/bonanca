@@ -3,7 +3,7 @@
     <head>
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
-        <title>Grid Bot - Bonança Documentation</title>
+        <title>EVM DeFi - Bonança Documentation</title>
 
 
         <!-- Custom HTML head -->
@@ -12,34 +12,34 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="theme-color" content="#ffffff">
 
-        <link rel="icon" href="../favicon.svg">
-        <link rel="shortcut icon" href="../favicon.png">
-        <link rel="stylesheet" href="../css/variables.css">
-        <link rel="stylesheet" href="../css/general.css">
-        <link rel="stylesheet" href="../css/chrome.css">
-        <link rel="stylesheet" href="../css/print.css" media="print">
+        <link rel="icon" href="../../favicon.svg">
+        <link rel="shortcut icon" href="../../favicon.png">
+        <link rel="stylesheet" href="../../css/variables.css">
+        <link rel="stylesheet" href="../../css/general.css">
+        <link rel="stylesheet" href="../../css/chrome.css">
+        <link rel="stylesheet" href="../../css/print.css" media="print">
 
         <!-- Fonts -->
-        <link rel="stylesheet" href="../FontAwesome/css/font-awesome.css">
-        <link rel="stylesheet" href="../fonts/fonts.css">
+        <link rel="stylesheet" href="../../FontAwesome/css/font-awesome.css">
+        <link rel="stylesheet" href="../../fonts/fonts.css">
 
         <!-- Highlight.js Stylesheets -->
-        <link rel="stylesheet" id="highlight-css" href="../highlight.css">
-        <link rel="stylesheet" id="tomorrow-night-css" href="../tomorrow-night.css">
-        <link rel="stylesheet" id="ayu-highlight-css" href="../ayu-highlight.css">
+        <link rel="stylesheet" id="highlight-css" href="../../highlight.css">
+        <link rel="stylesheet" id="tomorrow-night-css" href="../../tomorrow-night.css">
+        <link rel="stylesheet" id="ayu-highlight-css" href="../../ayu-highlight.css">
 
         <!-- Custom theme stylesheets -->
 
 
         <!-- Provide site root and default themes to javascript -->
         <script>
-            const path_to_root = "../";
+            const path_to_root = "../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex.js";
+            window.path_to_searchindex_js = "../../searchindex.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc.js"></script>
+        <script src="../../toc.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -106,7 +106,7 @@
             <!-- populated by js -->
             <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
             <noscript>
-                <iframe class="sidebar-iframe-outer" src="../toc.html"></iframe>
+                <iframe class="sidebar-iframe-outer" src="../../toc.html"></iframe>
             </noscript>
             <div id="sidebar-resize-handle" class="sidebar-resize-handle">
                 <div class="sidebar-resize-indicator"></div>
@@ -141,7 +141,7 @@
                     <h1 class="menu-title">Bonança Documentation</h1>
 
                     <div class="right-buttons">
-                        <a href="../print.html" title="Print this book" aria-label="Print this book">
+                        <a href="../../print.html" title="Print this book" aria-label="Print this book">
                             <i id="print-button" class="fa fa-print"></i>
                         </a>
 
@@ -175,79 +175,79 @@
 
                 <div id="content" class="content">
                     <main>
-                        <h1 id="grid-bot-example"><a class="header" href="#grid-bot-example">Grid Bot Example</a></h1>
-<p>The Grid Bot is a Rust-based automated trading bot that implements a grid trading strategy on EVM-compatible blockchains. Grid trading works by placing buy and sell orders at regular price intervals (grid levels) to capture profits from price fluctuations.</p>
-<p>You can see the example code <a href="https://github.com/Cavenfish/bonanca/tree/main/examples/crates/grid-bot">here</a>.</p>
-<h2 id="features"><a class="header" href="#features">Features</a></h2>
+                        <h1 id="evm-defi"><a class="header" href="#evm-defi">EVM DeFi</a></h1>
+<p>The <code>evm</code> feature provides clients for lending protocols, order-book DEXs,
+AMMs, and DEX aggregators. Every client:</p>
 <ul>
-<li>Automated grid trading on EVM chains</li>
-<li>Configurable grid parameters (size, max orders, price delta)</li>
-<li>Trading history and profit tracking</li>
-<li>Real-time order management</li>
-<li>Balance monitoring</li>
+<li>takes an <code>&amp;EvmWallet</code> (or <code>&amp;'a EvmWallet</code>) so it can use the wallet's RPC
+provider;</li>
+<li>returns <code>Result&lt;T, EvmErrors&gt;</code>;</li>
+<li>uses the wallet's signer for transactions, so write operations require a
+<strong>loaded</strong> wallet, not a view-only wallet.</li>
 </ul>
-<h3 id="building-the-project"><a class="header" href="#building-the-project">Building the Project</a></h3>
-<pre><code class="language-bash">cd examples/crates/grid-bot
-cargo build --release
-</code></pre>
-<h2 id="basic-usage"><a class="header" href="#basic-usage">Basic Usage</a></h2>
-<p>This example project builds a CLI which includes help docs that cover basic usage.</p>
-<pre><code class="language-bash">grid-bot --help
-</code></pre>
-<p>When running the bot (non-dry mode), provide the keyvault password via <code>--password</code>:</p>
-<pre><code class="language-bash">grid-bot run -j ./grid_bot.json --password "$KEYVAULT_PASSWORD"
-</code></pre>
-<blockquote>
-<p><strong>Note:</strong> Passing passwords via command-line arguments is not a secure way to handle secrets (they may be exposed in shell history or process listings). This is included here for demo purposes only. For real applications, use a safer secret-handling mechanism.</p>
-</blockquote>
-<h2 id="configuration"><a class="header" href="#configuration">Configuration</a></h2>
-<p>Create a <code>grid_bot.json</code> configuration file with the following structure:</p>
-<pre><code class="language-json">{
-  "chain": "base",
-  "rpc_url": "https://base.drpc.org",
-  "keyvault": "./keyvault.json",
-  "log_file": "./grid_bot_log.json",
-  "child": 0,
-
-  "trading_pair": {
-    "token_a": {
-      "name": "Circle USD",
-      "symbol": "USDC",
-      "address": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
-      "decimals": 6
-    },
-    "token_b": {
-      "name": "Ethereum",
-      "symbol": "WETH",
-      "address": "0x4200000000000000000000000000000000000006",
-      "decimals": 18
-    },
-    "num_grids": 5,
-    "upper_limit": 2300.0,
-    "lower_limit": 1700.0,
-    "buy_amount": 0.1,
-    "sell_amount": 0.1
-  }
-}
-</code></pre>
-<h2 id="parameters"><a class="header" href="#parameters">Parameters</a></h2>
+<h2 id="clients-at-a-glance"><a class="header" href="#clients-at-a-glance">Clients at a glance</a></h2>
+<div class="table-wrapper"><table><thead><tr><th>Protocol</th><th>Module path</th><th>Constructor</th><th>API key</th><th>Write operations require</th></tr></thead><tbody>
+<tr><td>Aave V3</td><td><code>bonanca::evm::defi::aave::AaveV3</code></td><td><code>AaveV3::new(pool, &amp;wallet)?</code></td><td>No</td><td>Loaded wallet + token approval where the pool pulls tokens</td></tr>
+<tr><td>CoW Protocol</td><td><code>bonanca::evm::defi::cow::CoW</code></td><td><code>CoW::new(chain)?</code></td><td>No</td><td>Loaded wallet for signing orders</td></tr>
+<tr><td>Morpho Vault V1</td><td><code>bonanca::evm::defi::morpho::MorphoVaultV1</code></td><td><code>MorphoVaultV1::new(vault, &amp;wallet)?</code></td><td>No</td><td>Loaded wallet + underlying token approval for deposits</td></tr>
+<tr><td>Uniswap V2</td><td><code>bonanca::evm::defi::uniswap_v2::UniswapV2</code></td><td><code>UniswapV2::new(factory, router, &amp;wallet)?</code></td><td>No</td><td>Loaded wallet + router approval for swaps</td></tr>
+<tr><td>Uniswap V3</td><td><code>bonanca::evm::defi::uniswap_v3::UniswapV3</code></td><td><code>UniswapV3::new(router, position_manager, &amp;wallet)?</code></td><td>No</td><td>Loaded wallet + approval for swaps/liquidity</td></tr>
+<tr><td>0x</td><td><code>bonanca::evm::defi::zerox::ZeroX</code></td><td><code>ZeroX::new(api_key, chain_id)</code></td><td>Yes</td><td>Loaded wallet + allowance to <code>allowance_target</code></td></tr>
+</tbody></table>
+</div>
+<h2 id="shared-conventions"><a class="header" href="#shared-conventions">Shared conventions</a></h2>
+<h3 id="address-arguments"><a class="header" href="#address-arguments">Address arguments</a></h3>
+<p>The helper wrappers have two styles:</p>
 <ul>
-<li><strong>num_grids</strong>: Number of grid levels to place</li>
-<li><strong>upper_limit</strong>: The highest price at which to place sell orders</li>
-<li><strong>lower_limit</strong>: The lowest price at which to place buy orders</li>
-<li><strong>buy_amount</strong>: The amount of token_a to use for each buy level</li>
-<li><strong>sell_amount</strong>: The amount of token_b to sell at each sell level</li>
+<li><strong>High-level human-amount helpers</strong> (for example <code>AaveV3::supply</code> and
+<code>MorphoVaultV1::supply</code>) take addresses as <code>&amp;str</code> and parse them internally.</li>
+<li><strong>Raw contract-style methods</strong> (for example <code>AaveV3::deposit</code> and nearly all
+<code>MorphoVaultV1</code>, <code>UniswapV2</code>, and <code>UniswapV3</code> methods) take Alloy
+<code>Address</code> / <code>U256</code> values directly.</li>
+</ul>
+<pre><code class="language-rust ignore">let token: alloy_primitives::Address = "0xA0b8...".parse()?;
+let raw_amount: alloy_primitives::U256 = wallet.parse_token(1.5, &amp;token.to_string()).await?;</code></pre>
+<h3 id="amount-units"><a class="header" href="#amount-units">Amount units</a></h3>
+<ul>
+<li>Methods taking <code>amount: f64</code> / <code>sell_amount: f64</code> / <code>buy_amount: f64</code> treat
+the value as <strong>human-readable token units</strong> and convert using the token's
+on-chain decimals.</li>
+<li>Methods taking <code>U256</code> expect <strong>raw token units</strong> (the token's smallest
+unit, such as wei or 6-decimal USDC units).</li>
+<li>Use <code>EvmWallet::parse_token</code> and <code>EvmWallet::format_token</code> to convert
+between the two. Note that <code>parse_token</code> converts human -&gt; raw and
+<code>format_token</code> converts raw -&gt; human.</li>
+</ul>
+<h3 id="approvals"><a class="header" href="#approvals">Approvals</a></h3>
+<p>Contracts that pull tokens (Aave Pool, Morpho Vault, Uniswap routers, and 0x
+allowance targets) require an ERC-20 approval first:</p>
+<pre><code class="language-rust ignore">wallet
+    .approve_token_spending(token_address, spender_address, amount_human_units)
+    .await?;</code></pre>
+<p>Check the existing allowance with <code>wallet.get_token_allowance(token, spender)</code>.</p>
+<h3 id="view-only-wallets"><a class="header" href="#view-only-wallets">View-only wallets</a></h3>
+<p>Read methods work with view-only wallets. Transaction methods sent through a
+view-only wallet's provider are not signed and will fail. Wallet methods that
+check the local signer explicitly return <code>EvmErrors::MissingSigner</code>.</p>
+<h2 id="protocol-guides"><a class="header" href="#protocol-guides">Protocol guides</a></h2>
+<ul>
+<li><a href="./aave.html">Aave V3</a></li>
+<li><a href="./cow.html">CoW Protocol</a></li>
+<li><a href="./morpho.html">Morpho Vault V1</a></li>
+<li><a href="./uniswap_v2.html">Uniswap V2</a></li>
+<li><a href="./uniswap_v3.html">Uniswap V3</a></li>
+<li><a href="./zerox.html">0x</a></li>
 </ul>
 
                     </main>
 
                     <nav class="nav-wrapper" aria-label="Page navigation">
                         <!-- Mobile navigation buttons -->
-                            <a rel="prev" href="../examples/index_fund.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                            <a rel="prev" href="../../evm/wallet.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                                 <i class="fa fa-angle-left"></i>
                             </a>
 
-                            <a rel="next prefetch" href="../examples/scalper.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                            <a rel="next prefetch" href="../../evm/defi/aave.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                                 <i class="fa fa-angle-right"></i>
                             </a>
 
@@ -257,11 +257,11 @@ cargo build --release
             </div>
 
             <nav class="nav-wide-wrapper" aria-label="Page navigation">
-                    <a rel="prev" href="../examples/index_fund.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                    <a rel="prev" href="../../evm/wallet.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                         <i class="fa fa-angle-left"></i>
                     </a>
 
-                    <a rel="next prefetch" href="../examples/scalper.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                    <a rel="next prefetch" href="../../evm/defi/aave.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                         <i class="fa fa-angle-right"></i>
                     </a>
             </nav>
@@ -276,13 +276,13 @@ cargo build --release
         </script>
 
 
-        <script src="../elasticlunr.min.js"></script>
-        <script src="../mark.min.js"></script>
-        <script src="../searcher.js"></script>
+        <script src="../../elasticlunr.min.js"></script>
+        <script src="../../mark.min.js"></script>
+        <script src="../../searcher.js"></script>
 
-        <script src="../clipboard.min.js"></script>
-        <script src="../highlight.js"></script>
-        <script src="../book.js"></script>
+        <script src="../../clipboard.min.js"></script>
+        <script src="../../highlight.js"></script>
+        <script src="../../book.js"></script>
 
         <!-- Custom JS scripts -->
 

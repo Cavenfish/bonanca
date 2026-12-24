@@ -14,10 +14,12 @@ serde_json = "1.0.149"
 thiserror = "2.0.21"
 
 [features]
+evm = ["dep:bonanca-evm"]
 oracle = ["dep:bonanca-oracle"]
+solana = ["dep:bonanca-solana"]
 
 [dependencies]
 bonanca-keyvault.workspace = true
 bonanca-oracle = { path = "./crates/bonanca-oracle", optional = true }
-bonanca-evm = { path = "./crates/bonanca-evm" }
-bonanca-solana = { path = "./crates/bonanca-solana" }
+bonanca-evm = { path = "./crates/bonanca-evm", optional = true }
+bonanca-solana = { path = "./crates/bonanca-solana", optional = true }

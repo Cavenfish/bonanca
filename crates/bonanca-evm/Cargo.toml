@@ -6,5 +6,6 @@ edition = "2024"
 [dependencies]
 alloy.workspace = true
 alloy-primitives.workspace = true
+bonanca-api-lib = { path = "../bonanca-api-lib" }
 bonanca-keyvault.workspace = true
 thiserror.workspace = true

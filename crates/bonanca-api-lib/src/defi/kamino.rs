@@ -2,10 +2,11 @@
 
 use std::fmt;
 
-use anyhow::Result;
 use reqwest::Client;
 use serde::Deserialize;
 use serde_with::{DisplayFromStr, serde_as};
+
+use crate::Result;
 
 /// Client for the Kamino Vaults REST API.
 pub struct KaminoApi {

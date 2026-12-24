@@ -1,8 +1,9 @@
 //! `CoinMarketCap` Pro API client and price conversion types.
 
-use anyhow::Result;
 use reqwest::Client;
 use serde::Deserialize;
+
+use crate::Result;
 
 /// Client for the `CoinMarketCap` Pro REST API.
 pub struct CoinMarketCapApi {

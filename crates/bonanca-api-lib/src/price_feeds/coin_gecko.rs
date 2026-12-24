@@ -1,9 +1,10 @@
 //! `CoinGecko` API v3 client and market data types.
 
-use anyhow::Result;
 use reqwest::Client;
 use serde::Deserialize;
 use serde_json::Value;
+
+use crate::Result;
 
 /// Client for the `CoinGecko` v3 REST API.
 pub struct CoinGeckoApi {

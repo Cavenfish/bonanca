@@ -2,9 +2,10 @@
 
 use std::collections::HashMap;
 
-use anyhow::Result;
 use reqwest::Client;
 use serde::Deserialize;
+
+use crate::Result;
 
 /// Client for the `DefiLlama` Coins REST API.
 pub struct DefiLlamaApi {

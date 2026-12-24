@@ -8,9 +8,9 @@ use alloy::{
     sol_types::{SolStruct, eip712_domain},
 };
 use alloy_primitives::{Address, FixedBytes, U256, address, keccak256};
-use anyhow::Result;
 use bonanca_api_lib::defi::cow::{CowApi, CowQuote, CowSwapData, CowSwapOrder, CowSwapPlacedOrder};
-use bonanca_wallets::wallets::evm::EvmWallet;
+
+use crate::{errors::EvmErrors, wallet::EvmWallet};
 
 sol! {
     #[allow(missing_docs)]
@@ -31,7 +31,7 @@ sol! {
 }
 
 impl Order {
-    pub fn new(quote: &CowQuote) -> Result<Self> {
+    pub fn new(quote: &CowQuote) -> Result<Self, EvmErrors> {
         Ok(Self {
             sellToken: Address::from_str(&quote.sell_token)?,
             buyToken: Address::from_str(&quote.buy_token)?,
@@ -55,7 +55,7 @@ pub struct CoW {
 }
 
 impl CoW {
-    pub fn new(chain: &str) -> Result<Self> {
+    pub fn new(chain: &str) -> Result<Self, EvmErrors> {
         let api = CowApi::new(chain);
 
         let chain_id = match chain {
@@ -68,13 +68,13 @@ impl CoW {
             "arbitrum_one" => 42161,
             "avalanche" => 43114,
             "linea" => 59144,
-            _ => Err(anyhow::anyhow!("Unsupported chain ID"))?,
+            _ => return Err(EvmErrors::GeneralError("Unsupported chain ID".to_string())),
         };
 
         Ok(Self { api, chain_id })
     }
 
-    fn get_signing_hash(&self, order: Order) -> Result<FixedBytes<32>> {
+    fn get_signing_hash(&self, order: Order) -> Result<FixedBytes<32>, EvmErrors> {
         let domain = eip712_domain! {
             name: "Gnosis Protocol",
             version: "v2",
@@ -87,16 +87,16 @@ impl CoW {
         Ok(eip712_hash)
     }
 
-    pub async fn get_order_info(&self, uid: &str) -> Result<CowSwapPlacedOrder> {
-        self.api.get_order_info(uid).await
+    pub async fn get_order_info(&self, uid: &str) -> Result<CowSwapPlacedOrder, EvmErrors> {
+        Ok(self.api.get_order_info(uid).await?)
     }
 
     pub async fn get_user_orders(
         &self,
         user: &str,
         limit: Option<u16>,
-    ) -> Result<Vec<CowSwapPlacedOrder>> {
-        self.api.get_user_orders(user, limit).await
+    ) -> Result<Vec<CowSwapPlacedOrder>, EvmErrors> {
+        Ok(self.api.get_user_orders(user, limit).await?)
     }
 
     pub async fn get_market_quote(
@@ -105,7 +105,7 @@ impl CoW {
         sell: &str,
         buy: &str,
         amount: f64,
-    ) -> Result<CowSwapOrder> {
+    ) -> Result<CowSwapOrder, EvmErrors> {
         let taker = wallet.pubkey.to_string();
         let big_amount = wallet.parse_token(amount, sell).await?;
 
@@ -130,7 +130,7 @@ impl CoW {
         &self,
         wallet: &EvmWallet,
         quote: CowSwapOrder,
-    ) -> Result<String> {
+    ) -> Result<String, EvmErrors> {
         let order = Order::new(&quote.quote)?;
         let hash = self.get_signing_hash(order)?;
         let sig = wallet.sign_hash(&hash).await?;
@@ -149,7 +149,7 @@ impl CoW {
         sell_amount: f64,
         buy_amount: f64,
         lifetime: Duration,
-    ) -> Result<String> {
+    ) -> Result<String, EvmErrors> {
         let taker = wallet.pubkey.to_string();
         let sell_amnt = wallet.parse_token(sell_amount, sell).await?;
         let buy_amnt = wallet.parse_token(buy_amount, buy).await?;
@@ -183,7 +183,7 @@ impl CoW {
         amount: f64,
         price: f64,
         lifetime: Duration,
-    ) -> Result<String> {
+    ) -> Result<String, EvmErrors> {
         let taker = wallet.pubkey.to_string();
         let sell_amount = wallet.parse_token(amount, sell).await?;
         let buy_amount = wallet.parse_token(amount / price, buy).await?;

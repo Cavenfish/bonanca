@@ -5,9 +5,9 @@ use alloy::{
     rpc::types::{TransactionInput, TransactionReceipt, TransactionRequest},
 };
 use alloy_primitives::{Address, Bytes, U256, Uint, hex::decode};
-use anyhow::Result;
 use bonanca_api_lib::defi::zerox::{Issues, ZeroXApi, ZeroXSwapQuote};
-use bonanca_wallets::wallets::evm::EvmWallet;
+
+use crate::{errors::EvmErrors, wallet::EvmWallet};
 
 pub struct ZeroX {
     api: ZeroXApi,
@@ -25,7 +25,7 @@ impl ZeroX {
         sell: &str,
         buy: &str,
         amount: f64,
-    ) -> Result<Issues> {
+    ) -> Result<Issues, EvmErrors> {
         let taker = wallet.get_pubkey()?;
 
         let big_amount = wallet.parse_token(amount, sell).await?;
@@ -41,19 +41,19 @@ impl ZeroX {
         sell: &str,
         buy: &str,
         amount: f64,
-    ) -> Result<ZeroXSwapQuote> {
+    ) -> Result<ZeroXSwapQuote, EvmErrors> {
         let taker = wallet.get_pubkey()?;
 
         let big_amount = wallet.parse_token(amount, sell).await?;
 
-        self.api.get_swap_quote(sell, buy, &big_amount.to_string(), &taker).await
+        Ok(self.api.get_swap_quote(sell, buy, &big_amount.to_string(), &taker).await?)
     }
 
     pub async fn swap(
         &self,
         wallet: &EvmWallet,
         quote: ZeroXSwapQuote,
-    ) -> Result<TransactionReceipt> {
+    ) -> Result<TransactionReceipt, EvmErrors> {
         if let Some(issues) = quote.issues.allowance {
             panic!("Allowance issues: {:?}", issues);
         };
@@ -92,7 +92,7 @@ impl ZeroX {
         sell: &str,
         buy: &str,
         amount: f64,
-    ) -> Result<TransactionReceipt> {
+    ) -> Result<TransactionReceipt, EvmErrors> {
         let taker = wallet.get_pubkey()?;
 
         let big_amount = wallet.parse_token(amount, sell).await?;

@@ -2,10 +2,11 @@
 
 use std::collections::HashMap;
 
-use anyhow::Result;
 use reqwest::Client;
 use serde::{Deserialize, Serialize};
 use serde_with::{DisplayFromStr, serde_as};
+
+use crate::Result;
 
 /// Client for the Jupiter Swap, Price, Trigger, and Lend APIs.
 pub struct JupiterApi {

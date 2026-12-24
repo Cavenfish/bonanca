@@ -1841,12 +1841,12 @@ name = "bonanca-api-lib"
 version = "0.1.0"
 dependencies = [
  "alloy-primitives",
- "anyhow",
  "graphql_client",
  "reqwest 0.13.5",
  "serde",
  "serde_json",
  "serde_with",
+ "thiserror 2.0.21",
 ]
 
 [[package]]
@@ -1871,6 +1871,7 @@ version = "0.1.0"
 dependencies = [
  "alloy",
  "alloy-primitives",
+ "bonanca-api-lib",
  "bonanca-keyvault",
  "thiserror 2.0.21",
 ]

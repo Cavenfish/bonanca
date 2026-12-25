@@ -15,8 +15,8 @@ Hard rules when generating code:
    anything that signs needs a loaded wallet (see below).
 4. **Do prerequisites first:** EVM ERC-20 approval before a contract pulls
    tokens; Solana associated token account (ATA) before token operations.
-5. **Verify every contract, pool, and token address for the target
-   chain/cluster.** Addresses in examples (e.g. USDC, Aave pools, Uniswap
+5. **Verify every address** including contract, pool, and token address for the target
+   chain/cluster. Addresses in examples (e.g. USDC, Aave pools, Uniswap
    routers) are chain-specific — never copy them blindly.
 6. **Set real slippage bounds and deadlines.** Zero/`U256::ZERO` disables
    protection on swaps.

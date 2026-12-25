@@ -1014,6 +1014,7 @@ impl<'a> AaveV3<'a> {
 }
 
 /// Aggregate account data of an Aave V3 user, scaled to human-readable units.
+#[derive(Debug)]
 pub struct AaveV3UserData {
     /// Total collateral value in USD.
     pub total_collateral: f64,

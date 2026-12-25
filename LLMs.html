@@ -190,8 +190,8 @@ them in. Prefer <code>KeyVault</code> over raw key bytes.</li>
 anything that signs needs a loaded wallet (see below).</li>
 <li><strong>Do prerequisites first:</strong> EVM ERC-20 approval before a contract pulls
 tokens; Solana associated token account (ATA) before token operations.</li>
-<li><strong>Verify every contract, pool, and token address for the target
-chain/cluster.</strong> Addresses in examples (e.g. USDC, Aave pools, Uniswap
+<li><strong>Verify every address</strong> including contract, pool, and token address for the target
+chain/cluster. Addresses in examples (e.g. USDC, Aave pools, Uniswap
 routers) are chain-specific — never copy them blindly.</li>
 <li><strong>Set real slippage bounds and deadlines.</strong> Zero/<code>U256::ZERO</code> disables
 protection on swaps.</li>

@@ -6,11 +6,10 @@
 
 use aes_gcm::{
     Aes256Gcm, Key,
-    aead::{Aead, KeyInit, generic_array::GenericArray},
+    aead::{Aead, KeyInit, Nonce},
 };
 use hex::ToHex;
-use pbkdf2::pbkdf2_hmac;
-use sha2::Sha256;
+use pbkdf2::{pbkdf2_hmac, sha2::Sha256};
 use zeroize::Zeroizing;
 
 use crate::{KeyVaultErrors, keyvault::KdfParams};
@@ -29,17 +28,19 @@ pub(crate) fn encrypt_seed(
     let mut key = Zeroizing::new([0u8; 32]);
     pbkdf2_hmac::<Sha256>(password.as_bytes(), kdf_params.salt.as_bytes(), kdf_params.n, &mut *key);
 
-    let cipher = Aes256Gcm::new(Key::<Aes256Gcm>::from_slice(&*key));
+    let key = Key::<Aes256Gcm>::try_from(*key).map_err(|_| KeyVaultErrors::EncryptionFailed)?;
+    let cipher = Aes256Gcm::new(&key);
     let noncebytes = hex::decode(nonce)
         .map_err(|source| KeyVaultErrors::InvalidHex { field: "nonce", source })?;
     if noncebytes.len() != 12 {
         return Err(KeyVaultErrors::InvalidNonceLength(noncebytes.len()));
     }
 
-    let non = GenericArray::from_slice(&noncebytes);
+    let non =
+        Nonce::<Aes256Gcm>::try_from(&noncebytes).map_err(|_| KeyVaultErrors::EncryptionFailed)?;
 
     let ciphertext =
-        cipher.encrypt(non, seed.as_ref()).map_err(|_| KeyVaultErrors::EncryptionFailed)?;
+        cipher.encrypt(&non, seed.as_ref()).map_err(|_| KeyVaultErrors::EncryptionFailed)?;
 
     let text = ciphertext.encode_hex();
 
@@ -60,19 +61,21 @@ pub(crate) fn decrypt_seed(
     let mut key = Zeroizing::new([0u8; 32]);
     pbkdf2_hmac::<Sha256>(password.as_bytes(), kdf_params.salt.as_bytes(), kdf_params.n, &mut *key);
 
-    let cipher = Aes256Gcm::new(Key::<Aes256Gcm>::from_slice(&*key));
+    let key = Key::<Aes256Gcm>::try_from(*key).map_err(|_| KeyVaultErrors::EncryptionFailed)?;
+    let cipher = Aes256Gcm::new(&key);
     let noncebytes = hex::decode(nonce)
         .map_err(|source| KeyVaultErrors::InvalidHex { field: "nonce", source })?;
     if noncebytes.len() != 12 {
         return Err(KeyVaultErrors::InvalidNonceLength(noncebytes.len()));
     }
-    let non = GenericArray::from_slice(&noncebytes);
+    let non =
+        Nonce::<Aes256Gcm>::try_from(&noncebytes).map_err(|_| KeyVaultErrors::EncryptionFailed)?;
 
     let ciphertext = hex::decode(cipher_text)
         .map_err(|source| KeyVaultErrors::InvalidHex { field: "cipher_text", source })?;
 
     let plaintext =
-        cipher.decrypt(non, &*ciphertext).map_err(|_| KeyVaultErrors::DecryptionFailed)?;
+        cipher.decrypt(&non, &*ciphertext).map_err(|_| KeyVaultErrors::DecryptionFailed)?;
     let vec_seed = Zeroizing::new(plaintext);
 
     let seed_bytes: Zeroizing<[u8; 64]> = Zeroizing::new(

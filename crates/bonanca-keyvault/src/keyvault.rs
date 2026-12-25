@@ -12,8 +12,8 @@ use std::{
 };
 
 use aes_gcm::{
-    AeadCore, Aes256Gcm,
-    aead::{OsRng, rand_core::RngCore},
+    Aes256Gcm,
+    aead::{Generate, Nonce},
 };
 use bip39::Language;
 use serde::{Deserialize, Serialize};
@@ -24,10 +24,10 @@ use zeroize::Zeroizing;
 use crate::{KeyVaultErrors, hd_keys::HDkeys, utils::decrypt_seed};
 
 /// Generates a random 16-byte salt string
-fn get_salt_string() -> String {
+fn get_salt_string() -> Result<String, KeyVaultErrors> {
     let mut salt = [0u8; 16];
-    OsRng.fill_bytes(&mut salt);
-    hex::encode(salt)
+    let _ = getrandom::fill(&mut salt).map_err(|_| KeyVaultErrors::EncryptionFailed);
+    Ok(hex::encode(salt))
 }
 
 /// An encrypted master seed plus the public keys derived from it.
@@ -68,8 +68,8 @@ impl KeyVault {
         };
 
         let word_count: usize = 24;
-        let salt = get_salt_string();
-        let nonce = Aes256Gcm::generate_nonce(&mut OsRng);
+        let salt = get_salt_string()?;
+        let nonce = Nonce::<Aes256Gcm>::generate();
         let nonce = hex::encode(nonce);
 
         let (hd_key, mneomonic) = HDkeys::new(language, word_count)?;
@@ -91,8 +91,8 @@ impl KeyVault {
     pub fn from_mnemonic(mnemonic: &str, password: &str) -> Result<Self, KeyVaultErrors> {
         let hd_key = HDkeys::from_mnemonic(mnemonic)?;
 
-        let salt = get_salt_string();
-        let nonce = Aes256Gcm::generate_nonce(&mut OsRng);
+        let salt = get_salt_string()?;
+        let nonce = Nonce::<Aes256Gcm>::generate();
         let nonce = hex::encode(nonce);
 
         let key_vault = hd_key.get_keyvault(salt, &nonce, &password)?;
@@ -111,8 +111,8 @@ impl KeyVault {
     pub fn from_seed(seed: [u8; 64], password: &str) -> Result<Self, KeyVaultErrors> {
         let hd_key = HDkeys { seed: Zeroizing::new(seed) };
 
-        let salt = get_salt_string();
-        let nonce = Aes256Gcm::generate_nonce(&mut OsRng);
+        let salt = get_salt_string()?;
+        let nonce = Nonce::<Aes256Gcm>::generate();
         let nonce = hex::encode(nonce);
 
         let key_vault = hd_key.get_keyvault(salt, &nonce, &password)?;

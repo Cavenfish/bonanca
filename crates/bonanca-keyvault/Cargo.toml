@@ -4,15 +4,15 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-aes-gcm = "0.10.3"
+aes-gcm = { version = "0.11.1", features = ["getrandom"] }
 bip32 = "0.5.3"
 bip39 = { version = "2.2.2", features = ["all-languages", "rand"] }
 ed25519-dalek-bip32 = "0.3.0"
+getrandom = "0.4.4"
 hex = "0.4.3"
-pbkdf2 = "0.12.2"
+pbkdf2 = { version = "0.13.0", features = ["sha2"] }
 serde.workspace = true
 serde_json.workspace = true
-sha2 = "0.10.9"
 tempfile = "3.27.0"
 thiserror.workspace = true
 zeroize = "1.8.2"

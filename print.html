@@ -197,11 +197,403 @@ fix them, but some might still be out there.</p>
 <p>To get started with Bonança, follow the instructions in the <a href="./install.html">Installation</a> guide. Once installed, you can create and manage a wallet with a <code>KeyVault</code>, described in the <a href="./keyvault.html">KeyVault</a> section. For EVM chains, see the <a href="./evm/index.html">EVM</a> documentation. For Solana, see the <a href="./solana/index.html">Solana</a> documentation. For price feeds and DEX pair data, see the <a href="./oracle/index.html">Oracle</a> documentation.</p>
 <h2 id="about-the-name"><a class="header" href="#about-the-name">About The Name</a></h2>
 <p>Bonança is a Portuguese word used to describe a period of prosperity and tranquility, that typically comes after a period of instability or hardship. In the context of this project, Bonança represents a tool that aims to bring financial stability and growth to cryptocurrency investors.</p>
-<p>A big insipration for the name comes from a verse in a famous Brazilian funk song "Rap da Felicidade" by Cidinho and Doca:</p>
+<p>A big inspiration for the name comes from a verse in a famous Brazilian funk song "Rap da Felicidade" by Cidinho and Doca:</p>
 <blockquote>
 <p>"Sofri na tempestade, agora eu quero a bonança"</p>
 </blockquote>
 <p>Which translates to "I suffered in the storm, now I want prosperity". I hope this CLI can help users find their own "bonança" in the volatile world of cryptocurrency investing.</p>
+<div style="break-before: page; page-break-before: always;"></div><h1 id="llm-context--using-bonança"><a class="header" href="#llm-context--using-bonança">LLM Context — Using Bonança</a></h1>
+<p>This page is for AI agents <strong>writing application code that uses Bonança as a
+library dependency</strong>.</p>
+<p>Hard rules when generating code:</p>
+<ol>
+<li><strong>Check the exact signature before choosing amount types.</strong> <code>f64</code> means
+human units on the high-level helpers; <code>U256</code>/<code>u64</code> means raw on-chain
+units on the contract-style methods. Mixing them up is the most common bug.</li>
+<li><strong>Never hardcode, print, or log</strong> private keys, seeds, vault passwords, or
+API keys. Take them from the caller's secret store/environment and pass
+them in. Prefer <code>KeyVault</code> over raw key bytes.</li>
+<li><strong>Pick the right wallet mode.</strong> Read-only calls work on a view-only wallet;
+anything that signs needs a loaded wallet (see below).</li>
+<li><strong>Do prerequisites first:</strong> EVM ERC-20 approval before a contract pulls
+tokens; Solana associated token account (ATA) before token operations.</li>
+<li><strong>Verify every contract, pool, and token address for the target
+chain/cluster.</strong> Addresses in examples (e.g. USDC, Aave pools, Uniswap
+routers) are chain-specific — never copy them blindly.</li>
+<li><strong>Set real slippage bounds and deadlines.</strong> Zero/<code>U256::ZERO</code> disables
+protection on swaps.</li>
+<li><strong>Don't invent API surface.</strong> There is no generic swap abstraction, no
+caching/retry/timeout options on the API clients, no slippage parameter on
+Jupiter, and no stable-rate Aave borrow helper. Each protocol is a separate
+client with its own constructor (below).</li>
+<li>Some calls <strong>panic instead of returning <code>Err</code></strong> (Jupiter transactions, 0x
+swaps, CoinGecko price lookups). Validate their preconditions first — do
+not rely on <code>?</code> to catch those failures.</li>
+</ol>
+<h2 id="add-the-dependency"><a class="header" href="#add-the-dependency">Add the dependency</a></h2>
+<pre><code class="language-bash">cargo add bonanca
+cargo add bonanca --features evm,solana,oracle   # add only what you use
+</code></pre>
+<div class="table-wrapper"><table><thead><tr><th>Feature</th><th>Enables</th><th>Without it</th></tr></thead><tbody>
+<tr><td><em>(none)</em></td><td><code>bonanca::keyvault</code> (<code>KeyVault</code>, <code>HdWalletView</code>, <code>HdWalletLoad</code>) — always available</td><td>—</td></tr>
+<tr><td><code>evm</code></td><td><code>bonanca::evm::{EvmWallet, EvmErrors}</code> and <code>bonanca::evm::defi::*</code></td><td>EVM types don't exist</td></tr>
+<tr><td><code>solana</code></td><td><code>bonanca::solana::{SolWallet, SolErrors}</code> and <code>bonanca::solana::defi::*</code></td><td>Solana types don't exist</td></tr>
+<tr><td><code>oracle</code></td><td><code>bonanca::oracle::{CoinGecko, CoinGeckoDays, CoinMarketCap, DefiLlama, DexScreener}</code></td><td>Price clients don't exist</td></tr>
+</tbody></table>
+</div>
+<p>None of the features are on by default. Almost every method is <code>async</code> and
+returns <code>Result&lt;T, EvmErrors | SolErrors | OracleErrors | KeyVaultErrors&gt;</code>;
+constructors on the wallets and <code>KeyVault</code> are synchronous.</p>
+<pre><code class="language-rust ignore">use bonanca::keyvault::{HdWalletLoad, HdWalletView, KeyVault};
+
+use bonanca::evm::{EvmErrors, EvmWallet};
+use bonanca::evm::defi::{
+    aave::AaveV3, cow::CoW, morpho::MorphoVaultV1,
+    uniswap_v2::UniswapV2, uniswap_v3::UniswapV3, zerox::ZeroX,
+};
+
+use bonanca::solana::{SolErrors, SolWallet};
+use bonanca::solana::defi::{
+    jupiter::Jupiter, raydium_clmm::RaydiumClmm, raydium_cpmm::RaydiumCpmm,
+};
+
+use bonanca::oracle::{CoinGecko, CoinGeckoDays, CoinMarketCap, DefiLlama, DexScreener};</code></pre>
+<p>Some return/error types are <strong>not re-exported</strong> by the <code>bonanca</code> facade; use
+type inference for them, or add the corresponding crate (<code>bonanca-keyvault</code>,
+<code>bonanca-evm</code>, <code>bonanca-solana</code>, <code>bonanca-oracle</code>, <code>bonanca-api-lib</code>) as a
+direct dependency if you must name the type: <code>KeyVaultErrors</code>/<code>HDkeys</code>,
+<code>OracleErrors</code>/<code>TokenOhlcData</code>/<code>DexScreenerPairData</code>, <code>SolTxnReceipt</code>, and the
+CoW/0x/Jupiter API response types fall in this group.</p>
+<h2 id="mental-model-one-wallet-per-chain-two-modes"><a class="header" href="#mental-model-one-wallet-per-chain-two-modes">Mental model: one wallet per chain, two modes</a></h2>
+<p>Every DeFi client talks to the chain through an <code>EvmWallet</code>/<code>SolWallet</code>. A
+wallet is either:</p>
+<ul>
+<li><strong>View-only</strong> (<code>::view(address, rpc)</code>): reads balances and contract state,
+cannot sign. Signing calls return <code>MissingSigner</code>
+(<code>EvmErrors::MissingSigner</code> / <code>SolErrors::MissingSigner</code>) — except the
+panic-prone wrappers listed under <a href="LLMs.html#errors-and-panics">Errors and panics</a>.</li>
+<li><strong>Loaded</strong> (<code>::load(...)</code>): holds a local signer/keypair and can send
+transactions. Required for transfers, approvals, and all DeFi writes.</li>
+</ul>
+<p>Most EVM clients borrow the wallet at construction
+(<code>AaveV3::new(pool, &amp;wallet)?</code>); CoW and 0x take <code>&amp;wallet</code> per method;
+Jupiter's price/lend reads need no wallet, its transactions take <code>&amp;wallet</code>
+per method; Raydium clients borrow the wallet (<code>RaydiumCpmm::new(&amp;wallet)</code>).</p>
+<p>Fields agents commonly need: <code>wallet.pubkey</code> (address/<code>Pubkey</code>) and
+<code>wallet.get_pubkey()?</code> (address as <code>String</code>).</p>
+<h2 id="keyvault-create-once-derive-wallets-per-chain"><a class="header" href="#keyvault-create-once-derive-wallets-per-chain">KeyVault: create once, derive wallets per chain</a></h2>
+<p><code>KeyVault</code> encrypts the HD seed (AES-256-GCM + PBKDF2-HMAC-SHA256) in a JSON
+file. Create and persist it once; store the returned mnemonic somewhere safe
+— losing it means losing the wallet.</p>
+<pre><code class="language-rust ignore">use bonanca::keyvault::KeyVault;
+use std::path::Path;
+
+// New random 24-word mnemonic; second value is the mnemonic to back up.
+let (vault, mnemonic) = KeyVault::new("english", "vault password")?;
+vault.write(Path::new("vault.json"))?;
+
+// Or import an existing wallet:
+let vault = KeyVault::from_mnemonic("word1 word2 ...", "vault password")?;
+let vault = KeyVault::from_seed(seed_bytes_64, "vault password")?; // [u8; 64]
+
+// Later sessions: load without decrypting, decrypt on demand.
+let vault = KeyVault::load(Path::new("vault.json"))?;
+let seed = vault.get_seed("vault password")?; // Zeroizing&lt;[u8; 64]&gt;</code></pre>
+<p><code>KeyVault::new</code> language names (case-insensitive): <code>english</code>,
+<code>simplified chinese</code>, <code>traditional chinese</code>, <code>french</code>, <code>italian</code>, <code>japanese</code>,
+<code>korean</code>, <code>spanish</code>. A wrong password and tampered ciphertext both surface as
+<code>KeyVaultErrors::DecryptionFailed</code> — they are indistinguishable by design.
+See <a href="./keyvault.html">KeyVault</a> for the file format and remaining methods
+(<code>decrypt_vault</code>, <code>get_pubkey</code>, <code>add_pubkey</code>).</p>
+<h3 id="deriving-chain-wallets-from-a-vault"><a class="header" href="#deriving-chain-wallets-from-a-vault">Deriving chain wallets from a vault</a></h3>
+<p>Use the <code>HdWalletView</code>/<code>HdWalletLoad</code> traits. The inherent <code>EvmWallet::view</code> /
+<code>::load</code> constructors take an address/raw key instead — fully-qualified trait
+calls (or a type annotation) are needed to pick the trait, since the names
+collide.</p>
+<pre><code class="language-rust ignore">use bonanca::evm::EvmWallet;
+use bonanca::keyvault::{HdWalletLoad, HdWalletView};
+use bonanca::solana::SolWallet;
+
+const RPC: &amp;str = "https://eth-mainnet.example.com";
+
+// EVM signing wallet, child index 0 → m/44'/60'/0'/0/0
+let wallet: EvmWallet = HdWalletLoad::load("vault.json", RPC, 0u32, "vault password")?;
+// View-only (no decryption; fails with MissingPublicKey if path not in vault):
+let watcher = &lt;EvmWallet as HdWalletView&lt;&amp;str, u32, _&gt;&gt;::view("vault.json", RPC, 0)?;
+// Full path strings also work: "m/44'/60'/0'/0/0" (any secp256k1 path).
+
+// Solana signing wallet, child index 0 → m/44'/501'/0'/0'
+let wallet: SolWallet = HdWalletLoad::load("vault.json", SOL_RPC, 0u32, "vault password")?;
+// Path-string form: "m/44'/501'/0'/0'" (any Ed25519 path).</code></pre>
+<p>Behavior: the view constructor only reads <code>chain_keys</code> from the vault JSON
+(never decrypts). The load constructor decrypts, derives the key, and writes
+the public key back into the vault file if the path was new — so the vault
+file must be writable on first load of a path.</p>
+<p>Raw-key constructors (prefer the vault; never embed these keys in source):</p>
+<pre><code class="language-rust ignore">EvmWallet::view("0xYourAddress...", rpc)?;          // address string
+EvmWallet::load([0u8; 32], rpc)?;                   // 32-byte private key
+SolWallet::view("YourBase58Pubkey...", rpc)?;
+SolWallet::load([0u8; 32], rpc)?;                   // 32-byte Ed25519 secret (seed)</code></pre>
+<h2 id="amounts-human-f64-vs-raw-units-read-this-twice"><a class="header" href="#amounts-human-f64-vs-raw-units-read-this-twice">Amounts: human <code>f64</code> vs raw units (read this twice)</a></h2>
+<p>The <code>parse_*</code>/<code>format_*</code> names mean <strong>opposite things</strong> on EVM vs Solana:</p>
+<div class="table-wrapper"><table><thead><tr><th>Wallet</th><th>Human → raw</th><th>Raw → human</th></tr></thead><tbody>
+<tr><td>EVM</td><td><code>parse_native(f64) -&gt; U256</code>, <code>parse_token(f64, token) -&gt; U256</code></td><td><code>format_native(U256) -&gt; f64</code>, <code>format_token(U256, token) -&gt; f64</code></td></tr>
+<tr><td>Solana</td><td><code>format_native(f64) -&gt; u64</code>, <code>format_token(f64, mint) -&gt; u64</code></td><td><code>parse_native(u64) -&gt; f64</code>, <code>parse_token(u64, mint) -&gt; f64</code></td></tr>
+</tbody></table>
+</div>
+<ul>
+<li>EVM native conversion always uses 18 decimals; token conversion is <code>async</code>
+and reads the token's on-chain decimals.</li>
+<li>Solana native conversion always uses 9 decimals (lamports); token
+conversion is <code>async</code> and reads decimals from the wallet's <strong>ATA</strong> for that
+mint — it fails with <code>SolErrors::TokenAccountNotFound</code> until the ATA exists.
+Conversions truncate fractional raw units (<code>f64</code> math), so avoid them for
+very large amounts.</li>
+<li>High-level DeFi helpers take human <code>f64</code>; raw contract-style methods take
+<code>U256</code> (EVM) / raw integers (Solana) already converted. Check each
+signature below before passing an amount.</li>
+</ul>
+<h2 id="evm-wallet-essentials"><a class="header" href="#evm-wallet-essentials">EVM wallet essentials</a></h2>
+<pre><code class="language-rust ignore">let wallet = EvmWallet::view(addr, rpc)?;            // or trait ::load above
+let eth: f64 = wallet.balance().await?;
+let usdc: f64 = wallet.token_balance(USDC).await?;
+let raw: U256 = wallet.parse_token(2.5, USDC).await?;
+let human: f64 = wallet.format_token(raw, USDC).await?;</code></pre>
+<p>Loaded-wallet writes (all <code>async</code>, return <code>Result&lt;_, EvmErrors&gt;</code>):
+<code>transfer(to, amount_f64)</code>, <code>transfer_token(token, amount_f64, to)</code>,
+<code>transfer_all_tokens(token, to)</code>, <code>close(to)</code> (sweeps native balance minus
+gas estimate + 2%), <code>sign_hash(&amp;hash)</code>, and
+<code>sign_and_send(alloy TransactionRequest) -&gt; TransactionReceipt</code>
+(<code>receipt.transaction_hash</code>).</p>
+<p>Approvals — call before any contract that pulls tokens, and check the
+existing allowance first:</p>
+<pre><code class="language-rust ignore">wallet.get_token_allowance(token, spender).await?;                    // -&gt; f64 (human)
+wallet.approve_token_spending(token, spender, amount_f64).await?;     // waits for confirmation</code></pre>
+<p>Errors are <code>EvmErrors</code> (<code>#[non_exhaustive]</code> — always add a wildcard arm).
+Key variants: <code>MissingSigner</code>, <code>KeyVault(KeyVaultErrors)</code>,
+<code>InvalidAddress(..)</code>, <code>InvalidRpcUrl(..)</code>, transport/contract/API errors.
+Full method reference: <a href="./evm/wallet.html">EVM Wallet</a>.</p>
+<h2 id="evm-defi-clients"><a class="header" href="#evm-defi-clients">EVM DeFi clients</a></h2>
+<p>Common shape: construct with chain-specific contract addresses + <code>&amp;wallet</code>,
+approve the spender, then call. Read calls work on view-only wallets;
+writes need loaded wallets. Full references are linked per client — especially
+for the raw wrappers, which mirror each contract's ABI one-to-one.</p>
+<h3 id="aave-v3--lending-pool"><a class="header" href="#aave-v3--lending-pool">Aave V3 — lending pool</a></h3>
+<pre><code class="language-rust ignore">let aave = AaveV3::new(pool_address, &amp;wallet)?;
+wallet.approve_token_spending(usdc, pool_address, 100.0).await?;
+aave.supply(usdc, 100.0).await?;          // (token: &amp;str, amount: f64)
+aave.borrow(usdc, 50.0).await?;           // variable rate only (mode 2 hardcoded)
+aave.repay(usdc, 50.0).await?;            // approve pool first
+aave.withdraw(usdc, 50.0).await?;         // (token: &amp;str, amount: f64)
+let user = aave.get_user_data(&amp;wallet.get_pubkey()?).await?;
+// user: total_collateral/total_debt (USD f64), health_factor (&lt;1.0 = liquidatable),
+//       ltv, liquidation_threshold, available_borrows</code></pre>
+<p>Raw counterparts take <code>Address</code>/<code>U256</code> (e.g. <code>deposit(asset, amount, on_behalf_of, referral_code)</code>, <code>flash_loan_simple</code>, <code>liquidation_call</code>, and
+admin setters). <code>get_pools()</code> makes one RPC call per reserve — slow on public
+RPCs. See <a href="./evm/defi/aave.html">Aave V3</a>.</p>
+<h3 id="morpho-vault-v1--erc-4626-vault"><a class="header" href="#morpho-vault-v1--erc-4626-vault">Morpho Vault V1 — ERC-4626 vault</a></h3>
+<pre><code class="language-rust ignore">let morpho = MorphoVaultV1::new(vault_address, &amp;wallet)?;
+let asset = morpho.asset().await?;                                     // underlying ERC-20
+wallet.approve_token_spending(&amp;asset.to_string(), vault_address, 100.0).await?;
+morpho.supply(100.0).await?;    // human f64 of the underlying asset
+morpho.withdraw(25.0).await?;   // human f64 of the underlying asset
+// Raw ERC-4626: deposit(assets: U256, receiver), mint(shares, receiver),
+// redeem(shares, receiver, owner), preview_*/convert_*/max_* reads.</code></pre>
+<p>Check <code>total_assets()</code>/<code>max_deposit()</code>/<code>max_withdraw()</code> before depositing.
+See <a href="./evm/defi/morpho.html">Morpho Vault V1</a>.</p>
+<h3 id="uniswap-v2--factory--router02-all-amounts-raw"><a class="header" href="#uniswap-v2--factory--router02-all-amounts-raw">Uniswap V2 — factory + Router02 (all amounts raw)</a></h3>
+<pre><code class="language-rust ignore">let uniswap = UniswapV2::new(factory, router, &amp;wallet)?;
+let path = [weth, usdc];                                    // Vec/array of Address
+let amount_in = wallet.parse_token(1.0, &amp;weth.to_string()).await?;
+let amounts = uniswap.get_amounts_out(amount_in, &amp;path).await?;
+let min_out = *amounts.last().unwrap() * U256::from(99) / U256::from(100);
+wallet.approve_token_spending(&amp;weth.to_string(), router, 1.0).await?;
+uniswap.swap_exact_tokens_for_tokens(amount_in, min_out, &amp;path, deadline_u256).await?;
+// or swap_tokens_for_exact_tokens(amount_out, amount_in_max, &amp;path, deadline)</code></pre>
+<p><code>deadline</code> is a Unix timestamp as <code>U256</code>. <code>get_pair</code> returns <code>Address::ZERO</code>
+when no pair exists — don't swap that route. See
+<a href="./evm/defi/uniswap_v2.html">Uniswap V2</a>.</p>
+<h3 id="uniswap-v3--swaprouter--position-manager-all-amounts-raw"><a class="header" href="#uniswap-v3--swaprouter--position-manager-all-amounts-raw">Uniswap V3 — SwapRouter + position manager (all amounts raw)</a></h3>
+<p>Swaps and positions take generated params structs from
+<code>bonanca::evm::defi::uniswap_v3::{ISwapRouter, INonfungiblePositionManager}</code>
+with ABI field names and raw <code>U256</code> amounts:</p>
+<pre><code class="language-rust ignore">let uniswap = UniswapV3::new(router, position_manager, &amp;wallet)?;
+wallet.approve_token_spending(token_in_str, router, 1.0).await?;
+uniswap.exact_input_single(ISwapRouter::ExactInputSingleParams {
+    tokenIn: weth, tokenOut: usdc, fee: U24::from(3000), // 500 / 3000 / 10000 tiers
+    recipient: wallet.pubkey, deadline: U256::from(1_900_000_000u64),
+    amountIn: amount_in_raw, amountOutMinimum: min_out_raw, sqrtPriceLimitX96: U160::ZERO,
+}).await?;</code></pre>
+<p>Also <code>exact_input</code>/<code>exact_output</code>/<code>exact_output_single</code>, and position NFT
+methods <code>mint</code>/<code>increase_liquidity</code>/<code>decrease_liquidity</code>/<code>collect</code>/<code>burn</code>
+(approve the position manager for liquidity; <code>decrease_liquidity</code> does not
+transfer tokens — call <code>collect</code>). See <a href="./evm/defi/uniswap_v3.html">Uniswap V3</a>.</p>
+<h3 id="cow-protocol--off-chain-orders-wallet-passed-per-method"><a class="header" href="#cow-protocol--off-chain-orders-wallet-passed-per-method">CoW Protocol — off-chain orders (wallet passed per method)</a></h3>
+<pre><code class="language-rust ignore">let cow = CoW::new("polygon")?;   // mainnet|bnb|xdai|polygon|lens|base|arbitrum_one|avalanche|linea
+let quote = cow.get_market_quote(&amp;wallet, weth, usdc, 0.1).await?;  // amount: human f64
+let uid: String = cow.post_market_order(&amp;wallet, quote).await?;     // signs EIP-712, posts order
+cow.limit_order(&amp;wallet, weth, usdc, 0.1, 200.0, Duration::from_secs(3600)).await?; // sell, min-buy
+cow.get_order_info(&amp;uid).await?;</code></pre>
+<p>No transaction is sent — the signed order goes to CoW's API, but settlement
+may still need a token allowance to the CoW settlement contract. Loaded
+wallet required for signing. See <a href="./evm/defi/cow.html">CoW Protocol</a>.</p>
+<h3 id="0x--swap-api-aggregator-wallet-passed-per-method"><a class="header" href="#0x--swap-api-aggregator-wallet-passed-per-method">0x — Swap API aggregator (wallet passed per method)</a></h3>
+<pre><code class="language-rust ignore">let zerox = ZeroX::new("api_key".to_string(), 137);  // chain_id: u16 (1, 137, 42161, ...)
+let issues = zerox.check_swap(&amp;wallet, weth, usdc, 0.1).await?;       // amount: human f64
+if let Some(a) = &amp;issues.allowance {
+    wallet.approve_token_spending(weth, &amp;a.spender, 0.1).await?;
+}
+let quote = zerox.get_swap_quote(&amp;wallet, weth, usdc, 0.1).await?;    // fresh quote after approving
+let receipt = zerox.swap(&amp;wallet, quote).await?;   // consumes quote; submits promptly
+// or: zerox.quick_swap(&amp;wallet, weth, usdc, 0.1).await?</code></pre>
+<p><code>swap</code>/<code>quick_swap</code> <strong>panic</strong> on allowance/balance issues or send failure —
+always <code>check_swap</code> and approve first (see panics below). Quotes are
+short-lived and consumed by <code>swap</code>. See <a href="./evm/defi/zerox.html">0x</a>.</p>
+<h2 id="solana-wallet-essentials"><a class="header" href="#solana-wallet-essentials">Solana wallet essentials</a></h2>
+<pre><code class="language-rust ignore">let wallet = SolWallet::view(pubkey_b58, rpc)?;     // or vault trait load
+let sol: f64 = wallet.balance().await?;
+let usdc: f64 = wallet.token_balance(USDC_MINT).await?;
+let raw: u64 = wallet.format_token(2.5, USDC_MINT).await?;   // needs ATA (below)</code></pre>
+<p>Token operations all go through the wallet's associated token account (ATA)
+for a mint, and most fail until it exists:</p>
+<pre><code class="language-rust ignore">wallet.create_token_account(mint).await?;   // loaded wallet; do this first
+wallet.get_ata(mint).await?;                // derive address without creating
+wallet.transfer_token(mint, 2.5, recipient).await?;  // recipient needs its own ATA
+wallet.burn_token(mint, amount).await?;
+wallet.close_token_account(mint).await?;    // balance must be zero
+wallet.transfer(to, sol_amount_f64).await?;               // -&gt; SolTxnReceipt
+wallet.transfer_all_tokens(mint, to).await?;              // transfers all, then closes ATA
+wallet.close(to).await?;                                  // keeps 0.000005 SOL for fees
+wallet.sign_and_send(versioned_txn).await?;               // single-signer assumption (below)</code></pre>
+<p><code>SolTxnReceipt</code> (use via inference; fields: <code>hash</code> signature string, <code>slot</code>,
+<code>block_time</code>, <code>gas_used</code> in SOL, pre/post balances). <code>sign_and_send</code> replaces
+signature slot 0 and refreshes the blockhash — transactions needing extra
+signers are not supported by it. Errors are <code>SolErrors</code> (<code>#[non_exhaustive]</code>):
+<code>MissingSigner</code>, <code>TokenAccountNotFound(..)</code>, <code>InvalidPublicKey(..)</code> (some
+token paths report malformed input as <code>TokenAccountNotFound</code> instead),
+<code>KeyVault(..)</code>, RPC/API errors. Full reference:
+<a href="./solana/wallet.html">Solana Wallet</a>.</p>
+<h2 id="solana-defi-clients"><a class="header" href="#solana-defi-clients">Solana DeFi clients</a></h2>
+<h3 id="jupiter--aggregator--limit-orders--lend-api-key-client"><a class="header" href="#jupiter--aggregator--limit-orders--lend-api-key-client">Jupiter — aggregator + limit orders + lend (API-key client)</a></h3>
+<pre><code class="language-rust ignore">let jupiter = Jupiter::new("api_key".to_string());
+jupiter.get_token_price(mint, 1.0).await?;                       // USD price × amount (f64)
+let quote = jupiter.get_swap_quote(&amp;wallet, SOL_MINT, USDC_MINT, 0.05).await?;
+let receipt = jupiter.swap(&amp;wallet, quote).await?;               // consumes the quote
+jupiter.quick_swap(&amp;wallet, USDC_MINT, SOL_MINT, 10.0).await?;   // quote + execute in one call
+jupiter.limit_order(&amp;wallet, SOL, USDC, 0.05, 10.0, Duration::from_secs(3600)).await?;
+jupiter.get_lendable_tokens().await?;
+jupiter.deposit(&amp;wallet, USDC_MINT, 100.0).await?;
+jupiter.withdraw(&amp;wallet, USDC_MINT, 50.0).await?;</code></pre>
+<p>All amounts are human <code>f64</code>, converted internally via <code>SolWallet::format_token</code>
+— so the wallet needs an ATA for the sell mint, and for limit orders <strong>both</strong>
+mints. Quote fields (<code>in_amount</code>, <code>out_amount</code>, <code>other_amount_threshold</code>,
+<code>price_impact_pct</code>) are strings in <strong>raw</strong> units — don't feed them back as
+human amounts. Inspect <code>other_amount_threshold</code> before swapping; there is no
+client-side slippage parameter. See <a href="./solana/defi/jupiter.html">Jupiter</a>.</p>
+<h3 id="raydium-cpmmclmm--on-chain-programs-generated-accounts--args"><a class="header" href="#raydium-cpmmclmm--on-chain-programs-generated-accounts--args">Raydium CPMM/CLMM — on-chain programs (generated accounts + args)</a></h3>
+<p>Both clients follow one pattern; there are no human-amount helpers. Amounts
+in <code>args::*</code> are raw integers, and every account in <code>accounts::*</code> is a
+<code>Pubkey</code> you must fill explicitly (the structs derive <code>Default</code>, but spreading
+<code>..Default::default()</code> fills <code>Pubkey::default()</code> — the system program — and
+produces invalid instructions). Read pool state first to obtain vaults,
+mints, and config addresses.</p>
+<pre><code class="language-rust ignore">use bonanca::solana::defi::raydium_cpmm::{RaydiumCpmm, accounts, args};
+
+let cpmm = RaydiumCpmm::new(&amp;wallet);                    // infallible; borrows wallet
+let pool = cpmm.get_pool_state(pool_address_b58).await?; // typed read (view wallet OK)
+let receipt = cpmm.swap_base_input(
+    accounts::SwapBaseInput { /* every Pubkey field set explicitly */ },
+    args::SwapBaseInput { amount_in: 1_000_000, minimum_amount_out: /* real bound */ 0 },
+).await?;
+println!("signature: {}", receipt.hash);</code></pre>
+<p>Every instruction method has signature
+<code>method(accounts::X, args::X) -&gt; Result&lt;SolTxnReceipt, SolErrors&gt;</code> and reads
+are <code>get_*(address: &amp;str)</code>. CPMM covers swaps, deposits/withdraws, pool
+creation, fees, admin. CLMM uses the same pattern (<code>args::Swap { amount, other_amount_threshold, sqrt_price_limit_x64, is_base_input }</code>, positions,
+limit orders, rewards) — field names differ per instruction, so read the
+linked page for the instruction you need rather than guessing fields. Only
+the wallet keypair signs: instructions requiring an extra signer (e.g. CLMM
+<code>open_position</code>'s NFT mint) cannot complete through these wrappers.
+Program IDs: CPMM <code>CPMMoo8L3F4NbTegBCKVNunggL7H1ZpdTHKxQB5qKP1C</code>, CLMM
+<code>CAMMCzo5YL8w4VFF8KVHrK22GGUsp5VTaW7grrKgrWqK</code>. See
+<a href="./solana/defi/raydium_cpmm.html">Raydium CPMM</a> and
+<a href="./solana/defi/raydium_clmm.html">Raydium CLMM</a>.</p>
+<p>Note: there is no public Kamino client — <code>bonanca::solana::defi::kamino</code> is
+not reachable. Don't generate code against it.</p>
+<h2 id="oracle-clients-prices-and-dex-pairs-no-wallet"><a class="header" href="#oracle-clients-prices-and-dex-pairs-no-wallet">Oracle clients (prices and DEX pairs, no wallet)</a></h2>
+<p>Constructors are infallible. Two need an API key; none expose caching,
+retries, or timeouts — handle rate limits in your own code. All methods are
+<code>async</code> and return USD <code>f64</code> values unless noted.</p>
+<div class="table-wrapper"><table><thead><tr><th>Client</th><th>Constructor</th><th>Identifier</th><th><code>get_token_price</code> amount semantics</th></tr></thead><tbody>
+<tr><td><code>CoinGecko</code></td><td><code>new(api_key: String)</code></td><td>Coin <strong>ID</strong> (<code>"bitcoin"</code>)</td><td>unit price × <code>amount</code></td></tr>
+<tr><td><code>CoinMarketCap</code></td><td><code>new(api_key: String)</code></td><td>ticker <strong>symbol</strong> (<code>"BTC"</code>)</td><td>sent to conversion endpoint; result already includes <code>amount</code></td></tr>
+<tr><td><code>DefiLlama</code></td><td><code>new()</code></td><td><code>(chain, token address)</code></td><td>unit price × <code>amount</code></td></tr>
+<tr><td><code>DexScreener</code></td><td><code>new()</code></td><td>chain slug + pair/token address</td><td>no amount; returns pair data</td></tr>
+</tbody></table>
+</div>
+<pre><code class="language-rust ignore">let gecko = CoinGecko::new("demo_key".to_string());
+let btc_value = gecko.get_token_price("bitcoin", 1.0).await?;
+let candles = gecko.get_ohlc_by_id("usd", "bitcoin", CoinGeckoDays::Day, "2").await?;
+
+let cmc = CoinMarketCap::new("pro_key".to_string());
+let btc_value = cmc.get_token_price("BTC", 1.0).await?;
+
+let llama = DefiLlama::new();
+let value = llama.get_token_price(token_address, 1.0, "ethereum").await?; // (token, amount, chain)!
+
+let dex = DexScreener::new();
+let pair = dex.get_pair_data("ethereum", pair_address).await?;
+let pairs = dex.get_pairs_from_query("WETH USDC").await?;
+let pairs = dex.get_token_pairs("solana", token_mint).await?; // may be empty vec, not Err</code></pre>
+<p>Mind the argument orders — they differ per provider (DefiLlama is
+<code>token, amount, chain</code>). Errors are <code>OracleErrors::MissingData(..)</code> /
+<code>ApiRequest { source }</code> (add <code>bonanca-oracle</code> as a direct dependency to name
+the type). Pages: <a href="./oracle/coingecko.html">CoinGecko</a>,
+<a href="./oracle/coinmarketcap.html">CoinMarketCap</a>, <a href="./oracle/defillama.html">DefiLlama</a>,
+<a href="./oracle/dexscreener.html">DexScreener</a>.</p>
+<h2 id="errors-and-panics"><a class="header" href="#errors-and-panics">Errors and panics</a></h2>
+<p>Match errors non-exhaustively and propagate with <code>?</code> in application code:</p>
+<pre><code class="language-rust ignore">match wallet.balance().await {
+    Ok(v) =&gt; v,
+    Err(e) =&gt; return Err(e.into()), // EvmErrors/SolErrors are #[non_exhaustive]
+}</code></pre>
+<p>Calls that <strong>panic instead of returning <code>Err</code></strong> — validate inputs and wallet
+mode <em>before</em> calling, and don't expect <code>?</code> to handle failures:</p>
+<ul>
+<li><strong>Jupiter</strong> <code>swap</code>, <code>quick_swap</code>, <code>limit_order</code>, <code>limit_order_by_price</code>,
+<code>deposit</code>, <code>withdraw</code>: unwrap/expect on transaction decode and on
+<code>sign_and_send</code>. <code>get_token_price</code> unwraps the price map — unknown mints
+panic.</li>
+<li><strong>0x</strong> <code>swap</code>/<code>quick_swap</code>: panic on allowance/balance issues and on send
+failure. Always <code>check_swap</code>/<code>get_swap_quote</code> and approve first; use a
+loaded wallet.</li>
+<li><strong>CoinGecko</strong> price/OHLC: the underlying client unwraps JSON fields —
+unknown coin IDs, unsupported currencies, or API error payloads can panic.</li>
+</ul>
+<p>Everything else returns <code>Result</code>. The most actionable variants:
+<code>MissingSigner</code> (used a view-only wallet for a write — load a signer),
+<code>MissingPublicKey</code> (vault path unknown and view-load), <code>TokenAccountNotFound</code>
+(create the Solana ATA first), <code>InvalidAddress</code>/<code>InvalidPublicKey</code> (bad
+address string), <code>KeyVaultErrors::DecryptionFailed</code> (wrong password or
+corrupt vault — indistinguishable).</p>
+<h2 id="going-deeper"><a class="header" href="#going-deeper">Going deeper</a></h2>
+<ul>
+<li><a href="./install.html">Installation</a> · <a href="./keyvault.html">KeyVault</a></li>
+<li>EVM: <a href="./evm/index.html">EVM overview</a> · <a href="./evm/wallet.html">EVM wallet</a> ·
+<a href="./evm/defi/index.html">DeFi overview</a> · <a href="./evm/defi/aave.html">Aave V3</a> ·
+<a href="./evm/defi/cow.html">CoW</a> · <a href="./evm/defi/morpho.html">Morpho</a> ·
+<a href="./evm/defi/uniswap_v2.html">Uniswap V2</a> · <a href="./evm/defi/uniswap_v3.html">Uniswap V3</a> ·
+<a href="./evm/defi/zerox.html">0x</a></li>
+<li>Solana: <a href="./solana/index.html">Solana overview</a> ·
+<a href="./solana/wallet.html">Solana wallet</a> · <a href="./solana/defi/index.html">DeFi overview</a> ·
+<a href="./solana/defi/jupiter.html">Jupiter</a> · <a href="./solana/defi/raydium_cpmm.html">Raydium CPMM</a> ·
+<a href="./solana/defi/raydium_clmm.html">Raydium CLMM</a></li>
+<li>Oracle: <a href="./oracle/index.html">overview</a> · <a href="./oracle/coingecko.html">CoinGecko</a> ·
+<a href="./oracle/coinmarketcap.html">CoinMarketCap</a> · <a href="./oracle/defillama.html">DefiLlama</a> ·
+<a href="./oracle/dexscreener.html">DexScreener</a></li>
+</ul>
+<p>When a doc page and this page disagree, trust the page (and the linked
+doc for that protocol's raw methods); this page is the map, not the territory.</p>
 <div style="break-before: page; page-break-before: always;"></div><h1 id="installation"><a class="header" href="#installation">Installation</a></h1>
 <pre><code class="language-bash">cargo add bonanca
 </code></pre>
@@ -241,6 +633,8 @@ bonanca = { version = "0.1.0", features = ["evm"] }
 <p>For example:</p>
 <pre><code class="language-rust ignore">use bonanca::evm::defi::aave::AaveV3;
 use bonanca::evm::{EvmErrors, EvmWallet};</code></pre>
+<p>The root <code>bonanca::keyvault</code> module is always available (independently of
+feature flags) and re-exports <code>KeyVault</code>, <code>HdWalletLoad</code>, and <code>HdWalletView</code>.</p>
 <h2 id="quick-start"><a class="header" href="#quick-start">Quick start</a></h2>
 <p>Create a read-only wallet from an address and RPC URL:</p>
 <pre><code class="language-rust ignore">use bonanca::evm::EvmWallet;
@@ -379,17 +773,18 @@ HdWalletLoad&lt;T, &amp;str, EvmErrors&gt; // load(keyvault, rpc, path, password
 <ul>
 <li><strong>View constructor</strong>: only loads the vault JSON and reads <code>chain_keys</code>.
 It does <strong>not</strong> decrypt the seed. If the path is missing from
-<code>chain_keys</code>, the call fails with <code>KeyVaultErrors::MissingPublicKey</code>.</li>
+<code>chain_keys</code>, the call fails with
+<code>EvmErrors::KeyVault(KeyVaultErrors::MissingPublicKey)</code>.</li>
 <li><strong>Load constructor</strong>: loads and decrypts the vault with <code>password</code>,
 derives the child key, and attaches a signer. If <code>chain_keys</code> does not
 already contain the path, it adds <code>pubkey</code> and writes the vault file back
 to disk.</li>
 </ul>
-<p>The HD wallet traits live in <code>bonanca-keyvault</code> and are not re-exported by the
-<code>bonanca</code> facade. Add <code>bonanca-keyvault</code> as a direct dependency to call the
-KeyVault constructors:</p>
+<p>The HD wallet traits and <code>KeyVault</code> are re-exported by the <code>bonanca</code> facade
+under <code>bonanca::keyvault</code>, so no extra dependency is needed to call these
+constructors:</p>
 <pre><code class="language-rust ignore">use bonanca::evm::EvmWallet;
-use bonanca_keyvault::HdWalletLoad;
+use bonanca::keyvault::HdWalletLoad;
 
 let wallet: EvmWallet = HdWalletLoad::load(
     "vault.json",                    // keyvault file path
@@ -398,7 +793,7 @@ let wallet: EvmWallet = HdWalletLoad::load(
     "vault password",
 )?;</code></pre>
 <p>Useful trait paths:</p>
-<pre><code class="language-rust ignore">use bonanca_keyvault::{HdWalletLoad, HdWalletView};
+<pre><code class="language-rust ignore">use bonanca::keyvault::{HdWalletLoad, HdWalletView};
 
 let watcher = &lt;EvmWallet as HdWalletView&lt;&amp;str, u32, _&gt;&gt;::view(
     "vault.json",
@@ -412,6 +807,9 @@ let signer = &lt;EvmWallet as HdWalletLoad&lt;&amp;str, &amp;str, _&gt;&gt;::loa
     "m/44'/60'/0'/0/0",
     "vault password",
 )?;</code></pre>
+<p><code>KeyVaultErrors</code>, <code>HDkeys</code>, and the lower-level <code>bonanca_keyvault</code> modules
+are not re-exported by <code>bonanca</code>; add <code>bonanca-keyvault</code> as a direct
+dependency if you need to name those types or use them directly.</p>
 <h2 id="reference-wallet-methods"><a class="header" href="#reference-wallet-methods">Reference: wallet methods</a></h2>
 <p>All methods are on <code>EvmWallet</code>. <code>async</code> methods must be awaited. Amounts shown
 as <code>f64</code> are human-readable token units; amounts shown as <code>U256</code> are raw
@@ -506,9 +904,10 @@ called on a view-only wallet.</li>
 <p>The <code>evm</code> feature provides clients for lending protocols, order-book DEXs,
 AMMs, and DEX aggregators. Every client:</p>
 <ul>
-<li>takes an <code>&amp;EvmWallet</code> (or <code>&amp;'a EvmWallet</code>) so it can use the wallet's RPC
-provider;</li>
 <li>returns <code>Result&lt;T, EvmErrors&gt;</code>;</li>
+<li>talks to the chain through an <code>&amp;EvmWallet</code> (or <code>&amp;'a EvmWallet</code>) provider —
+either passed to the constructor or to each method (CoW's constructor takes
+only a chain name, and its methods take <code>&amp;EvmWallet</code>);</li>
 <li>uses the wallet's signer for transactions, so write operations require a
 <strong>loaded</strong> wallet, not a view-only wallet.</li>
 </ul>
@@ -527,7 +926,9 @@ provider;</li>
 <p>The helper wrappers have two styles:</p>
 <ul>
 <li><strong>High-level human-amount helpers</strong> (for example <code>AaveV3::supply</code> and
-<code>MorphoVaultV1::supply</code>) take addresses as <code>&amp;str</code> and parse them internally.</li>
+<code>MorphoVaultV1::supply</code>) take human-readable <code>f64</code> amounts and convert them
+internally; Aave's helpers additionally take token addresses as <code>&amp;str</code> and
+parse them internally.</li>
 <li><strong>Raw contract-style methods</strong> (for example <code>AaveV3::deposit</code> and nearly all
 <code>MorphoVaultV1</code>, <code>UniswapV2</code>, and <code>UniswapV3</code> methods) take Alloy
 <code>Address</code> / <code>U256</code> values directly.</li>
@@ -1245,8 +1646,10 @@ issue, and <code>swap</code>/<code>quick_swap</code> unwrap the send result. Che
 before calling them.</li>
 <li>These methods consume the quote (a fresh quote is needed after approval
 and before submitting, because 0x quotes are short-lived).</li>
-<li><code>swap</code> and <code>quick_swap</code> call <code>EvmWallet::sign_and_send</code>, so they require a
-loaded wallet; view-only wallets return <code>EvmErrors::MissingSigner</code>.</li>
+<li><code>swap</code> and <code>quick_swap</code> call <code>EvmWallet::sign_and_send</code> and then <code>.unwrap()</code>
+the result, so they require a loaded wallet; a view-only wallet (or any
+signing/send failure) <strong>panics</strong> rather than returning
+<code>EvmErrors::MissingSigner</code> or another error.</li>
 <li>0x quotes include gas estimates but validity is short; request and submit
 promptly.</li>
 <li>Requires a 0x API key and network access to <code>https://api.0x.org</code>.</li>
@@ -1282,10 +1685,11 @@ use bonanca::solana::{SolErrors, SolWallet};</code></pre>
 It does <strong>not</strong> expose a <code>bonanca::solana::wallet</code> module. In particular,
 <code>SolTxnReceipt</code> lives in <code>bonanca_solana::wallet::SolTxnReceipt</code>; you can use
 the returned receipt through type inference, or add <code>bonanca-solana</code> as a
-direct dependency if you need to name the type. Likewise, the <code>HdWalletView</code> /
-<code>HdWalletLoad</code> traits and the Jupiter API response types live in
-<code>bonanca-keyvault</code> and <code>bonanca-api-lib</code> respectively, and are not re-exported
-by the <code>bonanca</code> facade.</p>
+direct dependency if you need to name the type. The <code>HdWalletView</code> /
+<code>HdWalletLoad</code> traits and <code>KeyVault</code> are re-exported by the <code>bonanca</code> facade
+under <code>bonanca::keyvault</code>. The Jupiter API response types live in
+<code>bonanca-api-lib</code> and are not re-exported by <code>bonanca</code>; add <code>bonanca-api-lib</code>
+as a direct dependency if you need to name them.</p>
 <h2 id="quick-start-1"><a class="header" href="#quick-start-1">Quick start</a></h2>
 <p>Create a read-only wallet from a base58 public key and an RPC URL:</p>
 <pre><code class="language-rust ignore">use bonanca::solana::SolWallet;
@@ -1445,18 +1849,18 @@ HdWalletLoad&lt;T, &amp;str, SolErrors&gt; // load(keyvault, rpc, path, password
 <p>Behavior differences:</p>
 <ul>
 <li><strong>View constructor</strong>: only loads the vault JSON and reads <code>chain_keys</code>. It
-does <strong>not</strong> decrypt the seed. If the path is missing from <code>chain_keys</code>, the
-call fails with the underlying KeyVault error.</li>
+does <strong>not</strong> decrypt the seed. If the path is missing from <code>chain_keys</code>,
+the call fails with <code>SolErrors::KeyVault(KeyVaultErrors::MissingPublicKey)</code>.</li>
 <li><strong>Load constructor</strong>: loads and decrypts the vault with <code>password</code>,
 derives the child keypair, and attaches it as the signer. If <code>chain_keys</code>
 does not already contain the path, it adds the derived public key and
 writes the vault file back to disk.</li>
 </ul>
-<p>The HD wallet traits live in <code>bonanca-keyvault</code> and are not re-exported by the
-<code>bonanca</code> facade. Add <code>bonanca-keyvault</code> as a direct dependency to call the
-KeyVault constructors:</p>
-<pre><code class="language-rust ignore">use bonanca::solana::SolWallet;
-use bonanca_keyvault::HdWalletLoad;
+<p>The HD wallet traits and <code>KeyVault</code> are re-exported by the <code>bonanca</code> facade
+under <code>bonanca::keyvault</code>, so no extra dependency is needed to call these
+constructors:</p>
+<pre><code class="language-rust ignore">use bonanca::keyvault::HdWalletLoad;
+use bonanca::solana::SolWallet;
 
 let wallet: SolWallet = HdWalletLoad::load(
     "vault.json",                        // keyvault file path
@@ -1465,7 +1869,7 @@ let wallet: SolWallet = HdWalletLoad::load(
     "vault password",
 )?;</code></pre>
 <p>Useful trait paths:</p>
-<pre><code class="language-rust ignore">use bonanca_keyvault::{HdWalletLoad, HdWalletView};
+<pre><code class="language-rust ignore">use bonanca::keyvault::{HdWalletLoad, HdWalletView};
 
 let watcher = &lt;SolWallet as HdWalletView&lt;&amp;str, u32, _&gt;&gt;::view(
     "vault.json",
@@ -1479,6 +1883,9 @@ let signer = &lt;SolWallet as HdWalletLoad&lt;&amp;str, &amp;str, _&gt;&gt;::loa
     "m/44'/501'/0'/0'",
     "vault password",
 )?;</code></pre>
+<p><code>KeyVaultErrors</code>, <code>HDkeys</code>, and the lower-level <code>bonanca_keyvault</code> modules
+are not re-exported by <code>bonanca</code>; add <code>bonanca-keyvault</code> as a direct
+dependency if you need to name those types or use them directly.</p>
 <h2 id="reference-wallet-methods-1"><a class="header" href="#reference-wallet-methods-1">Reference: wallet methods</a></h2>
 <p>All methods are on <code>SolWallet</code>. <code>async</code> methods must be awaited. Amounts shown
 as <code>f64</code> are human-readable token units; amounts shown as <code>u64</code> are raw
@@ -2798,6 +3205,40 @@ optional. Handle <code>None</code> rather than assuming they exist.</li>
 which can be serialized into a <code>json</code> file. This takes inspiration from
 <code>keystore</code> files, if you are unfamiliar with them consider reading
 <a href="https://julien-maffre.medium.com/what-is-an-ethereum-keystore-file-86c8c5917b97">this post</a>.</p>
+<p><code>KeyVault</code> is always available through the <code>bonanca</code> facade (it does not
+require a feature flag):</p>
+<pre><code class="language-rust ignore">use bonanca::keyvault::KeyVault;</code></pre>
+<p>The re-export is <code>bonanca_keyvault::keyvault::KeyVault</code>. The <code>HdWalletView</code>
+and <code>HdWalletLoad</code> traits are also re-exported from <code>bonanca::keyvault</code>;
+<code>KeyVaultErrors</code> and <code>HDkeys</code> remain in <code>bonanca-keyvault</code>, so add
+<code>bonanca-keyvault</code> as a direct dependency if you need those types by name.</p>
+<h2 id="api"><a class="header" href="#api">API</a></h2>
+<h3 id="creating-and-loading-vaults"><a class="header" href="#creating-and-loading-vaults">Creating and loading vaults</a></h3>
+<div class="table-wrapper"><table><thead><tr><th>Method</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>KeyVault::new(lang: &amp;str, password: &amp;str)</code></td><td>Generates a random 24-word BIP-39 mnemonic in <code>lang</code> and returns <code>(KeyVault, Zeroizing&lt;String&gt;)</code>. Supported language names (case-insensitive): <code>english</code>, <code>simplified chinese</code>, <code>traditional chinese</code>, <code>french</code>, <code>italian</code>, <code>japanese</code>, <code>korean</code>, <code>spanish</code>.</td></tr>
+<tr><td><code>KeyVault::from_mnemonic(mnemonic: &amp;str, password: &amp;str)</code></td><td>Builds and encrypts a vault from an existing BIP-39 mnemonic.</td></tr>
+<tr><td><code>KeyVault::from_seed(seed: [u8; 64], password: &amp;str)</code></td><td>Builds and encrypts a vault from a raw 64-byte seed.</td></tr>
+<tr><td><code>KeyVault::load(filename: &amp;Path)</code></td><td>Reads a vault JSON file without decrypting it.</td></tr>
+</tbody></table>
+</div>
+<p>All four return <code>Result&lt;_, KeyVaultErrors&gt;</code>. New vaults use PBKDF2-HMAC-SHA256
+with 600,000 iterations, a 32-byte key length, a random 16-byte salt encoded as
+hex, and a random 12-byte AES-256-GCM nonce encoded as hex.</p>
+<h3 id="persisting-and-using-a-vault"><a class="header" href="#persisting-and-using-a-vault">Persisting and using a vault</a></h3>
+<div class="table-wrapper"><table><thead><tr><th>Method</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>write(&amp;self, fname: &amp;Path)</code></td><td>Writes pretty-printed JSON atomically: the content is written to a temporary file in the destination directory and then persisted over <code>fname</code>.</td></tr>
+<tr><td><code>get_seed(&amp;self, password: &amp;str)</code></td><td>Validates the vault header, decrypts the vault, and returns the 64-byte seed in a zeroizing buffer.</td></tr>
+<tr><td><code>decrypt_vault(&amp;self, password: &amp;str)</code></td><td>Validates and decrypts the vault, returning <code>HDkeys</code>.</td></tr>
+<tr><td><code>get_pubkey(&amp;self, path: &amp;str)</code></td><td>Returns the public key recorded for <code>path</code>, or <code>KeyVaultErrors::MissingPublicKey</code>.</td></tr>
+<tr><td><code>add_pubkey(&amp;mut self, path: &amp;str, pubkey: &amp;str)</code></td><td>Records (or overwrites) the public key for <code>path</code>.</td></tr>
+</tbody></table>
+</div>
+<p>Encryption succeeds with <code>KeyVaultErrors::EncryptionFailed</code>. Decryption of a
+wrong password and decryption of tampered ciphertext both produce
+<code>KeyVaultErrors::DecryptionFailed</code>. Unsupported cipher/KDF identifiers and
+unusable KDF parameters are rejected before decryption. The seed is wrapped in
+<code>Zeroizing</code> so it is wiped from memory when dropped.</p>
+<h2 id="file-format"><a class="header" href="#file-format">File format</a></h2>
 <p>When serialized, your HD wallet seed is encrypted using a password you
 define. An example key vault <code>json</code> file structure is as follows:</p>
 <pre><code class="language-json">{

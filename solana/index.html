@@ -206,10 +206,11 @@ use bonanca::solana::{SolErrors, SolWallet};</code></pre>
 It does <strong>not</strong> expose a <code>bonanca::solana::wallet</code> module. In particular,
 <code>SolTxnReceipt</code> lives in <code>bonanca_solana::wallet::SolTxnReceipt</code>; you can use
 the returned receipt through type inference, or add <code>bonanca-solana</code> as a
-direct dependency if you need to name the type. Likewise, the <code>HdWalletView</code> /
-<code>HdWalletLoad</code> traits and the Jupiter API response types live in
-<code>bonanca-keyvault</code> and <code>bonanca-api-lib</code> respectively, and are not re-exported
-by the <code>bonanca</code> facade.</p>
+direct dependency if you need to name the type. The <code>HdWalletView</code> /
+<code>HdWalletLoad</code> traits and <code>KeyVault</code> are re-exported by the <code>bonanca</code> facade
+under <code>bonanca::keyvault</code>. The Jupiter API response types live in
+<code>bonanca-api-lib</code> and are not re-exported by <code>bonanca</code>; add <code>bonanca-api-lib</code>
+as a direct dependency if you need to name them.</p>
 <h2 id="quick-start"><a class="header" href="#quick-start">Quick start</a></h2>
 <p>Create a read-only wallet from a base58 public key and an RPC URL:</p>
 <pre><code class="language-rust ignore">use bonanca::solana::SolWallet;

@@ -203,6 +203,8 @@ bonanca = { version = "0.1.0", features = ["evm"] }
 <p>For example:</p>
 <pre><code class="language-rust ignore">use bonanca::evm::defi::aave::AaveV3;
 use bonanca::evm::{EvmErrors, EvmWallet};</code></pre>
+<p>The root <code>bonanca::keyvault</code> module is always available (independently of
+feature flags) and re-exports <code>KeyVault</code>, <code>HdWalletLoad</code>, and <code>HdWalletView</code>.</p>
 <h2 id="quick-start"><a class="header" href="#quick-start">Quick start</a></h2>
 <p>Create a read-only wallet from an address and RPC URL:</p>
 <pre><code class="language-rust ignore">use bonanca::evm::EvmWallet;

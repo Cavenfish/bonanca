@@ -230,17 +230,18 @@ HdWalletLoad&lt;T, &amp;str, EvmErrors&gt; // load(keyvault, rpc, path, password
 <ul>
 <li><strong>View constructor</strong>: only loads the vault JSON and reads <code>chain_keys</code>.
 It does <strong>not</strong> decrypt the seed. If the path is missing from
-<code>chain_keys</code>, the call fails with <code>KeyVaultErrors::MissingPublicKey</code>.</li>
+<code>chain_keys</code>, the call fails with
+<code>EvmErrors::KeyVault(KeyVaultErrors::MissingPublicKey)</code>.</li>
 <li><strong>Load constructor</strong>: loads and decrypts the vault with <code>password</code>,
 derives the child key, and attaches a signer. If <code>chain_keys</code> does not
 already contain the path, it adds <code>pubkey</code> and writes the vault file back
 to disk.</li>
 </ul>
-<p>The HD wallet traits live in <code>bonanca-keyvault</code> and are not re-exported by the
-<code>bonanca</code> facade. Add <code>bonanca-keyvault</code> as a direct dependency to call the
-KeyVault constructors:</p>
+<p>The HD wallet traits and <code>KeyVault</code> are re-exported by the <code>bonanca</code> facade
+under <code>bonanca::keyvault</code>, so no extra dependency is needed to call these
+constructors:</p>
 <pre><code class="language-rust ignore">use bonanca::evm::EvmWallet;
-use bonanca_keyvault::HdWalletLoad;
+use bonanca::keyvault::HdWalletLoad;
 
 let wallet: EvmWallet = HdWalletLoad::load(
     "vault.json",                    // keyvault file path
@@ -249,7 +250,7 @@ let wallet: EvmWallet = HdWalletLoad::load(
     "vault password",
 )?;</code></pre>
 <p>Useful trait paths:</p>
-<pre><code class="language-rust ignore">use bonanca_keyvault::{HdWalletLoad, HdWalletView};
+<pre><code class="language-rust ignore">use bonanca::keyvault::{HdWalletLoad, HdWalletView};
 
 let watcher = &lt;EvmWallet as HdWalletView&lt;&amp;str, u32, _&gt;&gt;::view(
     "vault.json",
@@ -263,6 +264,9 @@ let signer = &lt;EvmWallet as HdWalletLoad&lt;&amp;str, &amp;str, _&gt;&gt;::loa
     "m/44'/60'/0'/0/0",
     "vault password",
 )?;</code></pre>
+<p><code>KeyVaultErrors</code>, <code>HDkeys</code>, and the lower-level <code>bonanca_keyvault</code> modules
+are not re-exported by <code>bonanca</code>; add <code>bonanca-keyvault</code> as a direct
+dependency if you need to name those types or use them directly.</p>
 <h2 id="reference-wallet-methods"><a class="header" href="#reference-wallet-methods">Reference: wallet methods</a></h2>
 <p>All methods are on <code>EvmWallet</code>. <code>async</code> methods must be awaited. Amounts shown
 as <code>f64</code> are human-readable token units; amounts shown as <code>U256</code> are raw

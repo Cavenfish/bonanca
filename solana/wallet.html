@@ -231,18 +231,18 @@ HdWalletLoad&lt;T, &amp;str, SolErrors&gt; // load(keyvault, rpc, path, password
 <p>Behavior differences:</p>
 <ul>
 <li><strong>View constructor</strong>: only loads the vault JSON and reads <code>chain_keys</code>. It
-does <strong>not</strong> decrypt the seed. If the path is missing from <code>chain_keys</code>, the
-call fails with the underlying KeyVault error.</li>
+does <strong>not</strong> decrypt the seed. If the path is missing from <code>chain_keys</code>,
+the call fails with <code>SolErrors::KeyVault(KeyVaultErrors::MissingPublicKey)</code>.</li>
 <li><strong>Load constructor</strong>: loads and decrypts the vault with <code>password</code>,
 derives the child keypair, and attaches it as the signer. If <code>chain_keys</code>
 does not already contain the path, it adds the derived public key and
 writes the vault file back to disk.</li>
 </ul>
-<p>The HD wallet traits live in <code>bonanca-keyvault</code> and are not re-exported by the
-<code>bonanca</code> facade. Add <code>bonanca-keyvault</code> as a direct dependency to call the
-KeyVault constructors:</p>
-<pre><code class="language-rust ignore">use bonanca::solana::SolWallet;
-use bonanca_keyvault::HdWalletLoad;
+<p>The HD wallet traits and <code>KeyVault</code> are re-exported by the <code>bonanca</code> facade
+under <code>bonanca::keyvault</code>, so no extra dependency is needed to call these
+constructors:</p>
+<pre><code class="language-rust ignore">use bonanca::keyvault::HdWalletLoad;
+use bonanca::solana::SolWallet;
 
 let wallet: SolWallet = HdWalletLoad::load(
     "vault.json",                        // keyvault file path
@@ -251,7 +251,7 @@ let wallet: SolWallet = HdWalletLoad::load(
     "vault password",
 )?;</code></pre>
 <p>Useful trait paths:</p>
-<pre><code class="language-rust ignore">use bonanca_keyvault::{HdWalletLoad, HdWalletView};
+<pre><code class="language-rust ignore">use bonanca::keyvault::{HdWalletLoad, HdWalletView};
 
 let watcher = &lt;SolWallet as HdWalletView&lt;&amp;str, u32, _&gt;&gt;::view(
     "vault.json",
@@ -265,6 +265,9 @@ let signer = &lt;SolWallet as HdWalletLoad&lt;&amp;str, &amp;str, _&gt;&gt;::loa
     "m/44'/501'/0'/0'",
     "vault password",
 )?;</code></pre>
+<p><code>KeyVaultErrors</code>, <code>HDkeys</code>, and the lower-level <code>bonanca_keyvault</code> modules
+are not re-exported by <code>bonanca</code>; add <code>bonanca-keyvault</code> as a direct
+dependency if you need to name those types or use them directly.</p>
 <h2 id="reference-wallet-methods"><a class="header" href="#reference-wallet-methods">Reference: wallet methods</a></h2>
 <p>All methods are on <code>SolWallet</code>. <code>async</code> methods must be awaited. Amounts shown
 as <code>f64</code> are human-readable token units; amounts shown as <code>u64</code> are raw

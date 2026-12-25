@@ -179,9 +179,10 @@
 <p>The <code>evm</code> feature provides clients for lending protocols, order-book DEXs,
 AMMs, and DEX aggregators. Every client:</p>
 <ul>
-<li>takes an <code>&amp;EvmWallet</code> (or <code>&amp;'a EvmWallet</code>) so it can use the wallet's RPC
-provider;</li>
 <li>returns <code>Result&lt;T, EvmErrors&gt;</code>;</li>
+<li>talks to the chain through an <code>&amp;EvmWallet</code> (or <code>&amp;'a EvmWallet</code>) provider —
+either passed to the constructor or to each method (CoW's constructor takes
+only a chain name, and its methods take <code>&amp;EvmWallet</code>);</li>
 <li>uses the wallet's signer for transactions, so write operations require a
 <strong>loaded</strong> wallet, not a view-only wallet.</li>
 </ul>
@@ -200,7 +201,9 @@ provider;</li>
 <p>The helper wrappers have two styles:</p>
 <ul>
 <li><strong>High-level human-amount helpers</strong> (for example <code>AaveV3::supply</code> and
-<code>MorphoVaultV1::supply</code>) take addresses as <code>&amp;str</code> and parse them internally.</li>
+<code>MorphoVaultV1::supply</code>) take human-readable <code>f64</code> amounts and convert them
+internally; Aave's helpers additionally take token addresses as <code>&amp;str</code> and
+parse them internally.</li>
 <li><strong>Raw contract-style methods</strong> (for example <code>AaveV3::deposit</code> and nearly all
 <code>MorphoVaultV1</code>, <code>UniswapV2</code>, and <code>UniswapV3</code> methods) take Alloy
 <code>Address</code> / <code>U256</code> values directly.</li>

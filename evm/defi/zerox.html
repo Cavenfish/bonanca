@@ -252,8 +252,10 @@ issue, and <code>swap</code>/<code>quick_swap</code> unwrap the send result. Che
 before calling them.</li>
 <li>These methods consume the quote (a fresh quote is needed after approval
 and before submitting, because 0x quotes are short-lived).</li>
-<li><code>swap</code> and <code>quick_swap</code> call <code>EvmWallet::sign_and_send</code>, so they require a
-loaded wallet; view-only wallets return <code>EvmErrors::MissingSigner</code>.</li>
+<li><code>swap</code> and <code>quick_swap</code> call <code>EvmWallet::sign_and_send</code> and then <code>.unwrap()</code>
+the result, so they require a loaded wallet; a view-only wallet (or any
+signing/send failure) <strong>panics</strong> rather than returning
+<code>EvmErrors::MissingSigner</code> or another error.</li>
 <li>0x quotes include gas estimates but validity is short; request and submit
 promptly.</li>
 <li>Requires a 0x API key and network access to <code>https://api.0x.org</code>.</li>

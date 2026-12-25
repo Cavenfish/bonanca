@@ -180,6 +180,40 @@
 which can be serialized into a <code>json</code> file. This takes inspiration from
 <code>keystore</code> files, if you are unfamiliar with them consider reading
 <a href="https://julien-maffre.medium.com/what-is-an-ethereum-keystore-file-86c8c5917b97">this post</a>.</p>
+<p><code>KeyVault</code> is always available through the <code>bonanca</code> facade (it does not
+require a feature flag):</p>
+<pre><code class="language-rust ignore">use bonanca::keyvault::KeyVault;</code></pre>
+<p>The re-export is <code>bonanca_keyvault::keyvault::KeyVault</code>. The <code>HdWalletView</code>
+and <code>HdWalletLoad</code> traits are also re-exported from <code>bonanca::keyvault</code>;
+<code>KeyVaultErrors</code> and <code>HDkeys</code> remain in <code>bonanca-keyvault</code>, so add
+<code>bonanca-keyvault</code> as a direct dependency if you need those types by name.</p>
+<h2 id="api"><a class="header" href="#api">API</a></h2>
+<h3 id="creating-and-loading-vaults"><a class="header" href="#creating-and-loading-vaults">Creating and loading vaults</a></h3>
+<div class="table-wrapper"><table><thead><tr><th>Method</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>KeyVault::new(lang: &amp;str, password: &amp;str)</code></td><td>Generates a random 24-word BIP-39 mnemonic in <code>lang</code> and returns <code>(KeyVault, Zeroizing&lt;String&gt;)</code>. Supported language names (case-insensitive): <code>english</code>, <code>simplified chinese</code>, <code>traditional chinese</code>, <code>french</code>, <code>italian</code>, <code>japanese</code>, <code>korean</code>, <code>spanish</code>.</td></tr>
+<tr><td><code>KeyVault::from_mnemonic(mnemonic: &amp;str, password: &amp;str)</code></td><td>Builds and encrypts a vault from an existing BIP-39 mnemonic.</td></tr>
+<tr><td><code>KeyVault::from_seed(seed: [u8; 64], password: &amp;str)</code></td><td>Builds and encrypts a vault from a raw 64-byte seed.</td></tr>
+<tr><td><code>KeyVault::load(filename: &amp;Path)</code></td><td>Reads a vault JSON file without decrypting it.</td></tr>
+</tbody></table>
+</div>
+<p>All four return <code>Result&lt;_, KeyVaultErrors&gt;</code>. New vaults use PBKDF2-HMAC-SHA256
+with 600,000 iterations, a 32-byte key length, a random 16-byte salt encoded as
+hex, and a random 12-byte AES-256-GCM nonce encoded as hex.</p>
+<h3 id="persisting-and-using-a-vault"><a class="header" href="#persisting-and-using-a-vault">Persisting and using a vault</a></h3>
+<div class="table-wrapper"><table><thead><tr><th>Method</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>write(&amp;self, fname: &amp;Path)</code></td><td>Writes pretty-printed JSON atomically: the content is written to a temporary file in the destination directory and then persisted over <code>fname</code>.</td></tr>
+<tr><td><code>get_seed(&amp;self, password: &amp;str)</code></td><td>Validates the vault header, decrypts the vault, and returns the 64-byte seed in a zeroizing buffer.</td></tr>
+<tr><td><code>decrypt_vault(&amp;self, password: &amp;str)</code></td><td>Validates and decrypts the vault, returning <code>HDkeys</code>.</td></tr>
+<tr><td><code>get_pubkey(&amp;self, path: &amp;str)</code></td><td>Returns the public key recorded for <code>path</code>, or <code>KeyVaultErrors::MissingPublicKey</code>.</td></tr>
+<tr><td><code>add_pubkey(&amp;mut self, path: &amp;str, pubkey: &amp;str)</code></td><td>Records (or overwrites) the public key for <code>path</code>.</td></tr>
+</tbody></table>
+</div>
+<p>Encryption succeeds with <code>KeyVaultErrors::EncryptionFailed</code>. Decryption of a
+wrong password and decryption of tampered ciphertext both produce
+<code>KeyVaultErrors::DecryptionFailed</code>. Unsupported cipher/KDF identifiers and
+unusable KDF parameters are rejected before decryption. The seed is wrapped in
+<code>Zeroizing</code> so it is wiped from memory when dropped.</p>
+<h2 id="file-format"><a class="header" href="#file-format">File format</a></h2>
 <p>When serialized, your HD wallet seed is encrypted using a password you
 define. An example key vault <code>json</code> file structure is as follows:</p>
 <pre><code class="language-json">{

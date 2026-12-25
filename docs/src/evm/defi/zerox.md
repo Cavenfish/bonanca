@@ -91,8 +91,10 @@ println!("swap tx: {:?}", receipt.transaction_hash);
   before calling them.
 - These methods consume the quote (a fresh quote is needed after approval
   and before submitting, because 0x quotes are short-lived).
-- `swap` and `quick_swap` call `EvmWallet::sign_and_send`, so they require a
-  loaded wallet; view-only wallets return `EvmErrors::MissingSigner`.
+- `swap` and `quick_swap` call `EvmWallet::sign_and_send` and then `.unwrap()`
+  the result, so they require a loaded wallet; a view-only wallet (or any
+  signing/send failure) **panics** rather than returning
+  `EvmErrors::MissingSigner` or another error.
 - 0x quotes include gas estimates but validity is short; request and submit
   promptly.
 - Requires a 0x API key and network access to `https://api.0x.org`.

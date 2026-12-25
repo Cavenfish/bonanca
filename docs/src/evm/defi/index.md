@@ -3,9 +3,10 @@
 The `evm` feature provides clients for lending protocols, order-book DEXs,
 AMMs, and DEX aggregators. Every client:
 
-- takes an `&EvmWallet` (or `&'a EvmWallet`) so it can use the wallet's RPC
-  provider;
 - returns `Result<T, EvmErrors>`;
+- talks to the chain through an `&EvmWallet` (or `&'a EvmWallet`) provider —
+  either passed to the constructor or to each method (CoW's constructor takes
+  only a chain name, and its methods take `&EvmWallet`);
 - uses the wallet's signer for transactions, so write operations require a
   **loaded** wallet, not a view-only wallet.
 
@@ -27,7 +28,9 @@ AMMs, and DEX aggregators. Every client:
 The helper wrappers have two styles:
 
 - **High-level human-amount helpers** (for example `AaveV3::supply` and
-  `MorphoVaultV1::supply`) take addresses as `&str` and parse them internally.
+  `MorphoVaultV1::supply`) take human-readable `f64` amounts and convert them
+  internally; Aave's helpers additionally take token addresses as `&str` and
+  parse them internally.
 - **Raw contract-style methods** (for example `AaveV3::deposit` and nearly all
   `MorphoVaultV1`, `UniswapV2`, and `UniswapV3` methods) take Alloy
   `Address` / `U256` values directly.

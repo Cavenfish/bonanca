@@ -74,19 +74,20 @@ Behavior differences:
 
 - **View constructor**: only loads the vault JSON and reads `chain_keys`.
   It does **not** decrypt the seed. If the path is missing from
-  `chain_keys`, the call fails with `KeyVaultErrors::MissingPublicKey`.
+  `chain_keys`, the call fails with
+  `EvmErrors::KeyVault(KeyVaultErrors::MissingPublicKey)`.
 - **Load constructor**: loads and decrypts the vault with `password`,
   derives the child key, and attaches a signer. If `chain_keys` does not
   already contain the path, it adds `pubkey` and writes the vault file back
   to disk.
 
-The HD wallet traits live in `bonanca-keyvault` and are not re-exported by the
-`bonanca` facade. Add `bonanca-keyvault` as a direct dependency to call the
-KeyVault constructors:
+The HD wallet traits and `KeyVault` are re-exported by the `bonanca` facade
+under `bonanca::keyvault`, so no extra dependency is needed to call these
+constructors:
 
 ```rust,ignore
 use bonanca::evm::EvmWallet;
-use bonanca_keyvault::HdWalletLoad;
+use bonanca::keyvault::HdWalletLoad;
 
 let wallet: EvmWallet = HdWalletLoad::load(
     "vault.json",                    // keyvault file path
@@ -99,7 +100,7 @@ let wallet: EvmWallet = HdWalletLoad::load(
 Useful trait paths:
 
 ```rust,ignore
-use bonanca_keyvault::{HdWalletLoad, HdWalletView};
+use bonanca::keyvault::{HdWalletLoad, HdWalletView};
 
 let watcher = <EvmWallet as HdWalletView<&str, u32, _>>::view(
     "vault.json",
@@ -114,6 +115,10 @@ let signer = <EvmWallet as HdWalletLoad<&str, &str, _>>::load(
     "vault password",
 )?;
 ```
+
+`KeyVaultErrors`, `HDkeys`, and the lower-level `bonanca_keyvault` modules
+are not re-exported by `bonanca`; add `bonanca-keyvault` as a direct
+dependency if you need to name those types or use them directly.
 
 ## Reference: wallet methods
 

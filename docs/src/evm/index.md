@@ -40,6 +40,9 @@ use bonanca::evm::defi::aave::AaveV3;
 use bonanca::evm::{EvmErrors, EvmWallet};
 ```
 
+The root `bonanca::keyvault` module is always available (independently of
+feature flags) and re-exports `KeyVault`, `HdWalletLoad`, and `HdWalletView`.
+
 ## Quick start
 
 Create a read-only wallet from an address and RPC URL:

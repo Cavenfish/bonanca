@@ -5,6 +5,51 @@ which can be serialized into a `json` file. This takes inspiration from
 `keystore` files, if you are unfamiliar with them consider reading
 [this post](https://julien-maffre.medium.com/what-is-an-ethereum-keystore-file-86c8c5917b97).
 
+`KeyVault` is always available through the `bonanca` facade (it does not
+require a feature flag):
+
+```rust,ignore
+use bonanca::keyvault::KeyVault;
+```
+
+The re-export is `bonanca_keyvault::keyvault::KeyVault`. The `HdWalletView`
+and `HdWalletLoad` traits are also re-exported from `bonanca::keyvault`;
+`KeyVaultErrors` and `HDkeys` remain in `bonanca-keyvault`, so add
+`bonanca-keyvault` as a direct dependency if you need those types by name.
+
+## API
+
+### Creating and loading vaults
+
+| Method | Description |
+| --- | --- |
+| `KeyVault::new(lang: &str, password: &str)` | Generates a random 24-word BIP-39 mnemonic in `lang` and returns `(KeyVault, Zeroizing<String>)`. Supported language names (case-insensitive): `english`, `simplified chinese`, `traditional chinese`, `french`, `italian`, `japanese`, `korean`, `spanish`. |
+| `KeyVault::from_mnemonic(mnemonic: &str, password: &str)` | Builds and encrypts a vault from an existing BIP-39 mnemonic. |
+| `KeyVault::from_seed(seed: [u8; 64], password: &str)` | Builds and encrypts a vault from a raw 64-byte seed. |
+| `KeyVault::load(filename: &Path)` | Reads a vault JSON file without decrypting it. |
+
+All four return `Result<_, KeyVaultErrors>`. New vaults use PBKDF2-HMAC-SHA256
+with 600,000 iterations, a 32-byte key length, a random 16-byte salt encoded as
+hex, and a random 12-byte AES-256-GCM nonce encoded as hex.
+
+### Persisting and using a vault
+
+| Method | Description |
+| --- | --- |
+| `write(&self, fname: &Path)` | Writes pretty-printed JSON atomically: the content is written to a temporary file in the destination directory and then persisted over `fname`. |
+| `get_seed(&self, password: &str)` | Validates the vault header, decrypts the vault, and returns the 64-byte seed in a zeroizing buffer. |
+| `decrypt_vault(&self, password: &str)` | Validates and decrypts the vault, returning `HDkeys`. |
+| `get_pubkey(&self, path: &str)` | Returns the public key recorded for `path`, or `KeyVaultErrors::MissingPublicKey`. |
+| `add_pubkey(&mut self, path: &str, pubkey: &str)` | Records (or overwrites) the public key for `path`. |
+
+Encryption succeeds with `KeyVaultErrors::EncryptionFailed`. Decryption of a
+wrong password and decryption of tampered ciphertext both produce
+`KeyVaultErrors::DecryptionFailed`. Unsupported cipher/KDF identifiers and
+unusable KDF parameters are rejected before decryption. The seed is wrapped in
+`Zeroizing` so it is wiped from memory when dropped.
+
+## File format
+
 When serialized, your HD wallet seed is encrypted using a password you
 define. An example key vault `json` file structure is as follows:
 

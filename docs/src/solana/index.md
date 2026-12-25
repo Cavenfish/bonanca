@@ -43,10 +43,11 @@ The `bonanca::solana` facade re-exports `defi`, `SolErrors`, and `SolWallet`.
 It does **not** expose a `bonanca::solana::wallet` module. In particular,
 `SolTxnReceipt` lives in `bonanca_solana::wallet::SolTxnReceipt`; you can use
 the returned receipt through type inference, or add `bonanca-solana` as a
-direct dependency if you need to name the type. Likewise, the `HdWalletView` /
-`HdWalletLoad` traits and the Jupiter API response types live in
-`bonanca-keyvault` and `bonanca-api-lib` respectively, and are not re-exported
-by the `bonanca` facade.
+direct dependency if you need to name the type. The `HdWalletView` /
+`HdWalletLoad` traits and `KeyVault` are re-exported by the `bonanca` facade
+under `bonanca::keyvault`. The Jupiter API response types live in
+`bonanca-api-lib` and are not re-exported by `bonanca`; add `bonanca-api-lib`
+as a direct dependency if you need to name them.
 
 ## Quick start
 

@@ -28,7 +28,7 @@ To get started with Bonança, follow the instructions in the [Installation](./in
 
 Bonança is a Portuguese word used to describe a period of prosperity and tranquility, that typically comes after a period of instability or hardship. In the context of this project, Bonança represents a tool that aims to bring financial stability and growth to cryptocurrency investors.
 
-A big insipration for the name comes from a verse in a famous Brazilian funk song "Rap da Felicidade" by Cidinho and Doca:
+A big inspiration for the name comes from a verse in a famous Brazilian funk song "Rap da Felicidade" by Cidinho and Doca:
 
 > "Sofri na tempestade, agora eu quero a bonança"
 
